@@ -1,0 +1,14 @@
+{
+  "variante": "framed_and_centralized_-_version_3_-_method_b",
+  "semilla_particion": 2026,
+  "proporciones": {
+    "entrenamiento": 0.7,
+    "validacion": 0.15,
+    "prueba_publica": 0.15
+  },
+  "umbral_familia_bits_de_256": 32,
+  "imagenes_totales": 1400,
+  "imagenes_incluidas": 797,
+  "hash_contenido_sha256": "c59321fe5d7fad29151acc04474f68b405330a5b6d4dc1c29130f732c2a4344e",
+  "familias_con_varias_imagenes": 1
+}

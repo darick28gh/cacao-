@@ -1,0 +1,15 @@
+﻿# Entornos y cachés
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Respaldos comprimidos
+*.zip
+
+# Datos derivables (se regeneran con entrenamiento/extraer.py y aumentar.py)
+entrenamiento/cache/
+
+# Imágenes de muestra del dataset público: licencia por confirmar (ver NOTICE.md)
+backend/tests/muestras/*.jpg
+backend/tests/muestras/*.png

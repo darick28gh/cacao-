@@ -1,0 +1,102 @@
+{
+  "modelo": "ct-svm-v1.0-semilla17",
+  "origen": "Valores calculados del lado de entrenamiento (caché de características + modelo congelado) para comprobar que el backend, que procesa la imagen cruda, da el mismo resultado.",
+  "muestras": [
+    {
+      "archivo": "marron_1.jpg",
+      "id_imagen": "PUB-901a3e7fde",
+      "etiqueta_real": "marron",
+      "esperado": "purpura",
+      "puntajes": {
+        "marron": 0.766522350842975,
+        "parcialmente_purpura": 2.26614112237919,
+        "pizarroso": -0.28137217028135575,
+        "purpura": 3.2637773954222613
+      }
+    },
+    {
+      "archivo": "marron_2.jpg",
+      "id_imagen": "PUB-ddccedadc5",
+      "etiqueta_real": "marron",
+      "esperado": "marron",
+      "puntajes": {
+        "marron": 3.273895000033984,
+        "parcialmente_purpura": 2.20813009339983,
+        "pizarroso": 0.8174948170549646,
+        "purpura": -0.2783311945839205
+      }
+    },
+    {
+      "archivo": "parcialmente_purpura_1.jpg",
+      "id_imagen": "PUB-ccd6b2fb32",
+      "etiqueta_real": "parcialmente_purpura",
+      "esperado": "parcialmente_purpura",
+      "puntajes": {
+        "marron": 1.820353444377711,
+        "parcialmente_purpura": 3.283116050903883,
+        "pizarroso": -0.2307078766686598,
+        "purpura": 0.7701590004655676
+      }
+    },
+    {
+      "archivo": "parcialmente_purpura_2.jpg",
+      "id_imagen": "PUB-79a65136ec",
+      "etiqueta_real": "parcialmente_purpura",
+      "esperado": "parcialmente_purpura",
+      "puntajes": {
+        "marron": 0.7576335285549719,
+        "parcialmente_purpura": 3.2830165755349863,
+        "pizarroso": -0.278210212031486,
+        "purpura": 2.225343459233596
+      }
+    },
+    {
+      "archivo": "purpura_1.jpg",
+      "id_imagen": "PUB-60abc17948",
+      "etiqueta_real": "purpura",
+      "esperado": "purpura",
+      "puntajes": {
+        "marron": -0.1705725869123093,
+        "parcialmente_purpura": 0.8771656702698253,
+        "pizarroso": 2.0074591647674254,
+        "purpura": 3.2055530702027295
+      }
+    },
+    {
+      "archivo": "purpura_2.jpg",
+      "id_imagen": "PUB-f765fb7271",
+      "etiqueta_real": "purpura",
+      "esperado": "purpura",
+      "puntajes": {
+        "marron": 0.7270594539962151,
+        "parcialmente_purpura": 2.2226766735050996,
+        "pizarroso": -0.22478780153730826,
+        "purpura": 3.273574867715689
+      }
+    },
+    {
+      "archivo": "pizarroso_1.jpg",
+      "id_imagen": "PUB-4bb11fd1cb",
+      "etiqueta_real": "pizarroso",
+      "esperado": "pizarroso",
+      "puntajes": {
+        "marron": 2.1133843424840584,
+        "parcialmente_purpura": 0.9870680478674145,
+        "pizarroso": 3.2650277841088973,
+        "purpura": -0.27108823666546183
+      }
+    },
+    {
+      "archivo": "pizarroso_2.jpg",
+      "id_imagen": "PUB-4073590d51",
+      "etiqueta_real": "pizarroso",
+      "esperado": "pizarroso",
+      "puntajes": {
+        "marron": -0.17486773201686948,
+        "parcialmente_purpura": 2.1103306133361954,
+        "pizarroso": 3.146919406069123,
+        "purpura": 0.9493011668206465
+      }
+    }
+  ]
+}

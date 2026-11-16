@@ -1,0 +1,9 @@
+{
+  "abierta": "2026-10-26T01:42:49",
+  "modelos_sha256": {
+    "c-svm-v1.0-semilla17": "b44c2fd69bb38b07987072690e5041affd782d9f59ff4ac0837b119eff51eea1",
+    "ct-svm-v1.0-semilla17": "f9df1bc6f4d4fd6e90c54b78b929a3235ad7a4f8bef4188ab5465646dde1850d",
+    "dp-svm-v1.0-semilla17": "6eafbd912a7284a0b07509eaf979cda21cc6cdd91747fd631d7b890d7bf2639c"
+  },
+  "imagenes_prueba": 119
+}

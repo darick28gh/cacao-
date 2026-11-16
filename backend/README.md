@@ -1,0 +1,95 @@
+# Backend: categorías visuales de fermentación del cacao
+
+API FastAPI que clasifica granos de cacao cortados (sobre fondo negro) en una de cuatro categorías visuales:
+marrón, parcialmente púrpura, púrpura y pizarroso. Acepta una imagen con un grano o con varios, y en ese caso cuenta cuántos hay
+de cada categoría. Es un proyecto independiente: **no contiene datos de entrenamiento**, solo el
+modelo ya congelado y el código de preprocesamiento que ese modelo necesita.
+
+## Contenido
+
+| Ruta | Para qué sirve |
+|---|---|
+| `app/main.py` | Endpoints `/salud`, `/modelo`, `/predecir` y CORS |
+| `app/servicio.py` | Carga el modelo, valida la imagen, predice (`predecir`) y cuenta granos (`contar`) |
+| `app/conteo.py` | Segmentación de varios granos sobre fondo negro (regiones conexas, separación de granos que se tocan) |
+| `app/caracteristicas.py` | Preprocesamiento y características C / CT (copia del código de entrenamiento) |
+| `app/config.py` | Constantes de preprocesamiento con las que se congeló el modelo |
+| `modelos/` | `ct-svm-v1.0-semilla17.joblib` (SVM RBF, representación CT, 156 características) y su `.json` de metadatos |
+| `tests/` | Pruebas autónomas; `tests/muestras/` trae 8 imágenes de validación pública y `esperado.json` |
+
+No hacen falta el manifiesto, el dataset ni la caché de características: en producción solo se usan el `.joblib` y el código de
+`app/`.
+
+## Instalación y ejecución (Python 3.10)
+
+```
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m uvicorn app.main:app --port 8800
+```
+
+Documentación interactiva: http://localhost:8800/docs. También se puede encender con doble clic en `iniciar.bat`. Las versiones de `requirements.txt` están fijadas a las del
+entrenamiento (scikit-learn 1.7.2, numpy 2.2.6) porque el `.joblib` es un pickle de esa versión.
+
+## Pruebas
+
+```
+.venv\Scripts\python.exe -m pytest tests -q
+```
+
+Comprueban que la predicción desde la imagen cruda coincide con la que da el modelo sobre las características de entrenamiento
+(categoría y puntajes), que se rechazan archivos vacíos, ilegibles, muy grandes, fotos con fondo e imágenes negras, y que el
+conteo funciona: un grano da lo mismo que `/predecir`, 8 granos separados, cadenas y bloques de granos que se tocan, ruido y
+fragmentos, orientación EXIF y límite de granos. Las imágenes de varios granos se componen en la prueba con las muestras de
+`tests/muestras/`.
+
+## API
+
+| Método y ruta | Respuesta |
+|---|---|
+| `GET /salud` | `{"estado": "ok", "modelo_cargado": true}` |
+| `GET /modelo` | Metadatos del modelo (versión, representación, hiperparámetros, estado, aviso) |
+| `POST /predecir` | Un grano por imagen. Campo de formulario `archivo` (JPEG o PNG, hasta 10 MB). Devuelve la categoría, los puntajes por categoría, el margen con la segunda, la versión del modelo y el tiempo de inferencia |
+| `POST /contar` | Uno o varios granos por imagen. Mismo campo `archivo`. Devuelve `total`, `conteo` (cantidad y `porcentaje` por categoría, siempre las cuatro; el porcentaje es la parte de los granos detectados que cae en la categoría, con un decimal, p. ej. 5 de 10 granos = 50,0), `granos` (por cada uno: `id` en orden de lectura, categoría, puntajes, margen y `caja` en píxeles de la imagen), `fragmentos_ignorados`, `no_evaluados` y `imagen` (ancho y alto) |
+
+Los puntajes son valores de decisión de la SVM, no probabilidades. Los errores devuelven `{"error": "<código>", "detalle": "..."}`
+con 400 (vacío o ilegible), 413 (muy grande), 415 (formato no admitido) o 422 (sin fondo negro, grano no encontrado o, solo en
+`/contar`, `demasiados_granos`).
+Solo se aceptan imágenes con los granos sobre fondo negro; las fotos con fondo requieren la segmentación del Anexo 5, aún no implementada.
+
+### Cómo cuenta `/contar`
+
+Cada región conexa distinta del fondo (canal máximo > 12, el mismo criterio del preprocesamiento) es un grano y se clasifica por
+separado con el mismo preprocesamiento y el mismo modelo que `/predecir`; con un solo grano da el mismo resultado. Si una región
+es claramente cóncava (granos que se tocan) se divide con cuencas sobre la transformada de distancia. Las regiones de menos del
+5 % del grano típico se descartan como ruido y las de menos del 20 % se informan como `fragmentos_ignorados`. La orientación EXIF
+se aplica antes de medir, para que las cajas coincidan con lo que muestra el navegador.
+
+Límites: **los granos que se superponen se cuentan como uno**; el modelo se entrenó con un grano por imagen, así que su
+desempeño con varios granos por imagen no se ha medido (en las pruebas, con 8 muestras reducidas a una cuarta parte, 7 de 8
+conservaron su categoría); y hay un máximo de granos por imagen (`CACAO_MAX_GRANOS`).
+
+## Variables de entorno
+
+| Variable | Valor por defecto | Uso |
+|---|---|---|
+| `CACAO_MODELO` | `modelos/ct-svm-v1.0-semilla17.joblib` | Otro modelo congelado |
+| `CACAO_MAX_MB` | `10` | Tamaño máximo del archivo subido |
+| `CACAO_MAX_GRANOS` | `150` | Máximo de granos por imagen en `/contar` |
+| `CACAO_CORS` | `localhost` y `127.0.0.1` en el puerto 5800 | Orígenes del frontend permitidos, separados por comas |
+
+Al publicar el frontend en otro servidor, agregue su origen a `CACAO_CORS`, por ejemplo
+`CACAO_CORS=https://mi-frontend.example.com`.
+
+## Cómo actualizar el modelo
+
+El modelo se entrena en la carpeta `entrenamiento/` del proyecto original. Para cambiarlo:
+
+1. Congelar el nuevo modelo allí (`congelar.py`).
+2. Copiar su `.joblib` y su `.json` a `modelos/` y apuntar `CACAO_MODELO` a él.
+3. Si cambió el preprocesamiento, copiar también `caracteristicas.py` a `app/` (cambiando solo el import de la configuración) y
+   actualizar `app/config.py`. El campo `preprocesamiento` del `.json` indica los valores con los que se congeló.
+4. Actualizar `tests/muestras/esperado.json` con los resultados del lado de entrenamiento y correr las pruebas.
+
+Si el modelo nuevo usa la representación DP (MobileNetV3-Large), además hay que instalar `torch` y `torchvision` (ver el final
+de `requirements.txt`).

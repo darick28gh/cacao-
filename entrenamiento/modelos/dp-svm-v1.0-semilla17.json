@@ -1,0 +1,37 @@
+{
+  "version": "dp-svm-v1.0-semilla17",
+  "representacion": "DP",
+  "clasificador": "StandardScaler + SVC",
+  "hiperparametros": {
+    "kernel": "linear",
+    "C": "0.1"
+  },
+  "semilla": 17,
+  "clases": [
+    "marron",
+    "parcialmente_purpura",
+    "pizarroso",
+    "purpura"
+  ],
+  "n_caracteristicas": 1280,
+  "entrenado_con": "558 imágenes públicas de entrenamiento + 1674 aumentos (semilla 17)",
+  "macro_f1_validacion_publica": 0.7453,
+  "prueba_publica_abierta": false,
+  "estado": "congelado según el protocolo (selección formal con semillas 17, 29 y 43); la prueba pública aún no se ha abierto",
+  "fecha_congelamiento": "2026-10-26T01:41:53",
+  "manifiesto_sha256": "4a326800d6d978e3de5689beac349d39c8bc38207a186f976c87eb55582f5868",
+  "preprocesamiento": {
+    "UMBRAL_FONDO": 12,
+    "LADO_RECORTE": 256,
+    "EROSION_PX": 2,
+    "BINS": 16,
+    "GLCM_NIVELES": 32
+  },
+  "bibliotecas": {
+    "python": "3.10.6",
+    "scikit-learn": "1.7.2",
+    "numpy": "2.2.6"
+  },
+  "aviso": "Los puntajes son valores de decisión de la SVM; no son probabilidades calibradas ni porcentajes de fermentación.",
+  "modelo_sha256": "6eafbd912a7284a0b07509eaf979cda21cc6cdd91747fd631d7b890d7bf2639c"
+}

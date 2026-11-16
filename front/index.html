@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Prueba de corte del cacao</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-subir" viewBox="0 0 48 48"><path d="M24 33V9M14 19l10-10 10 10M8 31v6a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5M10 6.2v.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-der" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <a class="saltar" href="#principal">Ir al contenido</a>
+
+  <header class="nav">
+    <div class="nav-in">
+      <span class="nav-titulo">Prueba de corte</span>
+      <button id="estado" class="estado" type="button" aria-live="polite"><span class="punto"></span><span id="estado-texto">Conectando…</span></button>
+    </div>
+  </header>
+
+  <main id="principal">
+    <section class="portada">
+      <h1>Clasifique y cuente granos de cacao.</h1>
+      <p class="bajada">Suba una imagen con uno o varios granos cortados y vea la categoría de cada uno.</p>
+    </section>
+
+    <section class="escenario" id="escenario" data-fase="inicio" aria-label="Clasificador">
+      <div class="col-imagen">
+        <div id="zona" class="zona">
+          <div id="zona-inicio" class="zona-inicio">
+            <svg class="icono-subir" aria-hidden="true"><use href="#i-subir"/></svg>
+            <p class="zona-titulo">Suelte aquí la imagen</p>
+            <p class="zona-nota">
+              <span>Granos cortados, sobre fondo negro</span>
+              <span class="ayuda">
+                <button type="button" class="info" aria-describedby="tip-req" aria-label="Requisitos de la imagen"><svg aria-hidden="true"><use href="#i-info"/></svg></button>
+                <span role="tooltip" id="tip-req" class="tip">JPEG o PNG de hasta 10 MB, con uno o varios granos cortados sobre fondo negro, como las imágenes del repositorio de desarrollo. Deje espacio entre los granos: si se superponen se cuentan como uno. Las fotos con fondo requieren segmentación previa (Anexo 5).</span>
+              </span>
+            </p>
+            <button id="elegir" type="button" class="pildora">Elegir imagen</button>
+          </div>
+        </div>
+        <input id="archivo" type="file" accept="image/jpeg,image/png" hidden>
+        <p id="nombre" class="nombre" hidden></p>
+        <button id="nueva" type="button" class="enlace" hidden>Elegir otra imagen<svg aria-hidden="true"><use href="#i-der"/></svg></button>
+      </div>
+
+      <div class="col-lectura" id="resultado" aria-live="polite" hidden></div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="pie-in">
+      <p>Describe la apariencia interna de los granos en la imagen. No mide fermentación bioquímica ni calidad sensorial, y no sirve para aceptar o rechazar lotes.</p>
+      <details class="modelo">
+        <summary>Acerca del modelo</summary>
+        <dl id="modelo-datos" class="datos"></dl>
+      </details>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

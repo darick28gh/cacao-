@@ -1,0 +1,23 @@
+{
+  "equipo": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel (AMD64)",
+  "calentamiento": 20,
+  "pasadas": 5,
+  "imagenes": 119,
+  "modelos": {
+    "C": {
+      "mediana_ms": 254.1985999996541,
+      "p95_ms": 352.1708700009181,
+      "n": 595
+    },
+    "CT": {
+      "mediana_ms": 261.1101000002236,
+      "p95_ms": 384.31398999891826,
+      "n": 595
+    },
+    "DP": {
+      "mediana_ms": 288.3589999983087,
+      "p95_ms": 386.3904800007731,
+      "n": 595
+    }
+  }
+}

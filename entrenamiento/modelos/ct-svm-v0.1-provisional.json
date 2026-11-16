@@ -1,0 +1,38 @@
+{
+  "version": "ct-svm-v0.1-provisional",
+  "representacion": "CT",
+  "clasificador": "StandardScaler + SVC",
+  "hiperparametros": {
+    "kernel": "rbf",
+    "C": "1.0",
+    "gamma": "scale"
+  },
+  "semilla": 17,
+  "clases": [
+    "marron",
+    "parcialmente_purpura",
+    "pizarroso",
+    "purpura"
+  ],
+  "n_caracteristicas": 156,
+  "entrenado_con": "558 imágenes públicas de entrenamiento",
+  "macro_f1_validacion_publica": 0.8265,
+  "prueba_publica_abierta": false,
+  "estado": "provisional: sin aumentos de datos ni repetición con las tres semillas; falta la selección formal y abrir la prueba pública una vez",
+  "fecha_congelamiento": "2026-10-26T01:03:33",
+  "manifiesto_sha256": "4a326800d6d978e3de5689beac349d39c8bc38207a186f976c87eb55582f5868",
+  "preprocesamiento": {
+    "UMBRAL_FONDO": 12,
+    "LADO_RECORTE": 256,
+    "EROSION_PX": 2,
+    "BINS": 16,
+    "GLCM_NIVELES": 32
+  },
+  "bibliotecas": {
+    "python": "3.10.6",
+    "scikit-learn": "1.7.2",
+    "numpy": "2.2.6"
+  },
+  "aviso": "Los puntajes son valores de decisión de la SVM; no son probabilidades calibradas ni porcentajes de fermentación.",
+  "modelo_sha256": "8cf79949107113c9928d12087dd9251e1c2793d2631ef4cd314fb6c02edbaa13"
+}

@@ -1,0 +1,27 @@
+{
+  "fecha": "2026-10-26T01:37:35",
+  "criterio": "mayor media de macro-F1 de validación (3 semillas)",
+  "candidato": "CT",
+  "hiperparametros": {
+    "kernel": "rbf",
+    "C": 10.0,
+    "gamma": "scale"
+  },
+  "media_macro_f1_val": 0.8482544265788926,
+  "por_semilla": {
+    "17": 0.8425361996011136,
+    "29": 0.8588587971290063,
+    "43": 0.8433682830065581
+  },
+  "medias_por_representacion": {
+    "C": 0.8488068689225524,
+    "CT": 0.8482544265788926,
+    "DP": 0.7353563632537581
+  },
+  "aumentos": {
+    "por_imagen": 3,
+    "angulo_max": 15,
+    "prob_reflejo": 0.5
+  },
+  "prueba_publica_abierta": false
+}

@@ -1,0 +1,51 @@
+# Frontend: prueba de corte del cacao
+
+Interfaz web estática (HTML + CSS + JavaScript, sin framework ni compilación) para el prototipo de clasificación de categorías
+visuales de fermentación del cacao. Es un proyecto independiente: solo habla con el backend por HTTP, no comparte código ni
+archivos con él.
+
+## Contenido
+
+| Archivo | Para qué sirve |
+|---|---|
+| `index.html`, `styles.css`, `app.js` | La interfaz |
+| `config.js` | Dirección del backend (`window.CACAO_API`) |
+| `PRODUCT.md`, `DESIGN.md` | Decisiones de producto y de diseño |
+
+## Ejecución
+
+Sirva la carpeta con cualquier servidor estático. Con Python:
+
+```
+python -m http.server 5800 --bind 127.0.0.1
+```
+
+(o haga doble clic en `iniciar.bat`) y abra http://localhost:5800. Con el backend encendido, el indicador de estado pasa a «Listo».
+
+## Conexión con el backend
+
+Por defecto usa `http://127.0.0.1:8800`. Para cambiarlo, edite `config.js`; para una prueba puntual agregue
+`?api=http://host:puerto` a la dirección de la página (tiene prioridad sobre `config.js`).
+
+El backend debe permitir el origen del frontend (variable `CACAO_CORS` del backend; por defecto admite `localhost` y `127.0.0.1`
+en el puerto 5800). Endpoints que consume:
+
+| Método y ruta | Uso |
+|---|---|
+| `GET /salud` | Indicador de estado |
+| `GET /modelo` | Datos del modelo en el pie de página |
+| `POST /contar` | Envía la imagen (campo `archivo`) y recibe los granos detectados con su categoría y el conteo por categoría |
+
+## Qué muestra
+
+- **Un grano:** la categoría estimada y el puntaje por categoría.
+- **Varios granos:** el total, la cantidad de granos de cada categoría con su porcentaje (5 de 10 granos = 50 %), una caja numerada sobre cada grano en la imagen
+  (del color de su categoría) y, bajo «Ver cada grano», la categoría y el margen de cada uno. Al pasar el cursor (o enfocar
+  con el teclado) una categoría de la lista, los granos de las demás se atenúan en la imagen.
+
+## Alcance
+
+Acepta imágenes JPEG o PNG de hasta 10 MB con uno o varios granos cortados sobre fondo negro y separados entre sí (los que se
+superponen se cuentan como uno). El modelo se entrenó con un grano por imagen, por lo que su desempeño con varios granos aún no
+se ha medido; la interfaz lo advierte en la ayuda junto al total. No muestra las métricas de la prueba pública (decisión del
+equipo).
