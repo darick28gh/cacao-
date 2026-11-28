@@ -1,4 +1,4 @@
-﻿# Entornos y cachés
+# Entornos y cachés
 .venv/
 __pycache__/
 *.pyc
@@ -13,3 +13,8 @@ entrenamiento/cache/
 # Imágenes de muestra del dataset público: licencia por confirmar (ver NOTICE.md)
 backend/tests/muestras/*.jpg
 backend/tests/muestras/*.png
+
+# Fotos de prueba y etiquetas selladas del usuario (locales; incluyen una foto de mesa de terceros y granos del dataset de Mendeley)
+fotos_prueba/
+fotos_prueba_calidad_externa/
+reservado_calidad_externa/

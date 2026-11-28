@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Calidad externa del grano de cacao</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-subir" viewBox="0 0 48 48"><path d="M24 33V9M14 19l10-10 10 10M8 31v6a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5M10 6.2v.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-der" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <a class="saltar" href="#principal">Ir al contenido</a>
+
+  <header class="nav">
+    <div class="nav-in">
+      <span class="nav-titulo">Calidad del cacao</span>
+      <nav class="pestanas" aria-label="Etapas">
+        <a class="pestana" href="tamano.html">1 · Tamaño y peso</a>
+        <a class="pestana" href="calidad.html" aria-current="page">2 · Grano entero</a>
+        <a class="pestana" href="index.html">3 · Corte</a>
+      </nav>
+      <button id="estado" class="estado" type="button" aria-live="polite"><span class="punto"></span><span id="estado-texto">Conectando…</span></button>
+    </div>
+  </header>
+
+  <main id="principal">
+    <section class="portada">
+      <h1>Revise el grano entero.</h1>
+      <p class="bajada">Suba fotos de granos sin cortar, uno por foto, sobre un fondo claro y liso.</p>
+    </section>
+
+    <section class="escenario" id="escenario" data-fase="inicio" aria-label="Calidad externa">
+      <div class="col-imagen">
+        <div id="zona" class="zona">
+          <div class="zona-inicio">
+            <svg class="icono-subir" aria-hidden="true"><use href="#i-subir"/></svg>
+            <p class="zona-titulo">Suelte aquí las fotos</p>
+            <p class="zona-nota">
+              <span>Un grano entero por foto</span>
+              <span class="ayuda">
+                <button type="button" class="info" aria-describedby="tip-req" aria-label="Cómo tomar la foto"><svg aria-hidden="true"><use href="#i-info"/></svg></button>
+                <span role="tooltip" id="tip-req" class="tip">JPEG o PNG, un grano entero por foto, sobre papel o fondo blanco o gris claro, liso y sin sombras fuertes. Deje espacio alrededor del grano. Puede elegir varias fotos a la vez.</span>
+              </span>
+            </p>
+            <button id="elegir" type="button" class="pildora">Elegir fotos</button>
+          </div>
+        </div>
+        <input id="archivos" type="file" accept="image/jpeg,image/png" multiple hidden>
+        <p id="progreso" class="nombre" hidden></p>
+        <p id="nombre" class="nombre" hidden></p>
+        <button id="nueva" type="button" class="enlace" hidden>Elegir otras fotos<svg aria-hidden="true"><use href="#i-der"/></svg></button>
+      </div>
+
+      <div class="col-lectura" id="resultado" aria-live="polite" hidden></div>
+    </section>
+    <section class="rejilla-granos" id="rejilla" aria-label="Resultado por grano" hidden></section>
+  </main>
+
+  <footer class="pie">
+    <div class="pie-in">
+      <p>Describe la apariencia externa del grano entero. No mide el nivel de fermentación interno, que solo se ve al cortar el grano (etapa 3).</p>
+      <details class="modelo">
+        <summary>Acerca del modelo</summary>
+        <dl id="modelo-datos" class="datos"></dl>
+      </details>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="calidad.js"></script>
+</body>
+</html>

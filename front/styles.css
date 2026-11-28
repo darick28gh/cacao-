@@ -185,3 +185,118 @@ h1 { margin: 0; font-size: clamp(2.25rem, 6.4vw, 4rem); line-height: 1.07; font-
 .datos dt { color: var(--suave); }
 .datos dd { margin: 0; color: var(--texto); overflow-wrap: anywhere; }
 @media (max-width: 520px) { .datos { grid-template-columns: 1fr; gap: 0; } .datos dd { margin-bottom: 8px; } }
+
+/* ===== Etapa 1: sin cortar el grano ===== */
+.nav-in { gap: 12px; }
+.pestanas { display: flex; gap: 4px; }
+.pestana {
+  padding: 5px 14px; border-radius: 980px; font-size: 13px; color: var(--suave); text-decoration: none; letter-spacing: -.01em;
+  transition: background-color .2s, color .2s;
+}
+.pestana:hover { color: var(--texto); }
+.pestana[aria-current="page"] { background: var(--gris); color: var(--texto); font-weight: 600; }
+@media (max-width: 560px) { .nav-titulo { display: none; } .nav-in { justify-content: space-between; } }
+
+.aviso-etapa {
+  max-width: 1024px; margin: 0 auto 16px; padding: 12px 18px; border-radius: 14px; background: var(--gris);
+  font-size: 14px; line-height: 1.4; color: var(--suave); display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+@media (max-width: 1070px) { .aviso-etapa { margin-inline: 16px; } }
+
+.controles { display: flex; gap: 12px; width: 100%; align-items: flex-end; flex-wrap: wrap; }
+.campo { display: grid; gap: 4px; flex: 1 1 220px; min-width: 0; font-size: 12px; color: var(--suave); }
+.campo select {
+  width: 100%; min-width: 0; text-overflow: ellipsis;
+  font: inherit; font-size: 15px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--linea);
+  background: var(--bg); color: var(--texto); letter-spacing: -.01em;
+}
+.pildora:disabled { opacity: .45; cursor: default; }
+.lienzo-caja { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #000; border-radius: 20px; overflow: hidden; }
+.lienzo-caja canvas { width: 100%; height: 100%; display: block; }
+.vacio-sc { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #f5f5f7; }
+.vacio-sc[hidden] { display: none; }
+.punta {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 8px 12px; border-radius: 12px;
+  background: rgba(0, 0, 0, .78); color: #f5f5f7; font-size: 13px; line-height: 1.35; letter-spacing: -.01em;
+}
+.casilla { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--suave); width: 100%; }
+.casilla input { accent-color: var(--azul); width: 16px; height: 16px; }
+.mas { width: 100%; font-size: 14px; }
+.mas summary { cursor: pointer; color: var(--azul); width: max-content; }
+.mas summary:hover { text-decoration: underline; }
+.subidas { display: grid; gap: 14px; margin-top: 10px; font-size: 13px; color: var(--suave); }
+.subida { display: grid; gap: 6px; justify-items: start; }
+.subida input[type="file"] { max-width: 100%; font-size: 12px; color: var(--suave); }
+
+.resumen-sc { margin: 10px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 15px; color: var(--texto); }
+.resumen-sc .sep::before { content: "·"; margin-right: 6px; color: var(--suave); }
+.nota-sc { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--suave); }
+.cta { display: inline-block; margin-top: 16px; text-decoration: none; }
+.etiqueta.sub { margin-top: 22px; }
+.plan, .fiab { margin-top: 18px; font-size: 14px; }
+.plan summary, .fiab summary { cursor: pointer; color: var(--azul); width: max-content; }
+.plan summary:hover, .fiab summary:hover { text-decoration: underline; }
+.tabla-caja { max-height: 260px; overflow: auto; margin-top: 8px; border: 1px solid var(--linea); border-radius: 12px; }
+.tabla-granos { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.35; }
+.tabla-granos th, .tabla-granos td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--linea); }
+.tabla-granos th { position: sticky; top: 0; background: var(--bg); color: var(--suave); font-weight: 600; }
+.lista-fiab { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--suave); display: grid; gap: 6px; }
+
+/* ===== Etapa 1: granos nuevos, comparación y menos texto ===== */
+.modos { display: flex; width: max-content; margin: 0 auto 18px; padding: 3px; gap: 2px; background: var(--gris); border-radius: 980px; }
+.modo { appearance: none; border: 0; background: none; cursor: pointer; padding: 7px 18px; border-radius: 980px; font-size: 14px; color: var(--suave); letter-spacing: -.01em; transition: background-color .2s, color .2s; }
+.modo[aria-selected="true"] { background: var(--bg); color: var(--texto); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+
+.insignia {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 18px; padding: 4px 12px; border-radius: 980px;
+  background: color-mix(in srgb, #ff9f0a 16%, transparent); color: #b06a00; font-size: 12px; font-weight: 600; letter-spacing: -.01em;
+}
+@media (prefers-color-scheme: dark) { .insignia { color: #ffb340; } }
+.nom-cat { display: inline-flex; align-items: center; gap: 8px; }
+.punto-cat { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+
+.comparar { margin-top: 22px; padding-top: 4px; }
+.comparar .categoria { font-size: clamp(1.8rem, 4.4vw, 2.6rem); }
+.matriz { margin-top: 12px; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.matriz th, .matriz td { padding: 5px 10px; text-align: center; border: 1px solid var(--linea); }
+.matriz th { color: var(--suave); font-weight: 600; background: var(--bg); }
+.matriz td.diag { font-weight: 700; background: color-mix(in srgb, var(--azul) 12%, transparent); }
+
+.rejilla-granos { max-width: 1024px; margin: 18px auto 0; padding: 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.tarjeta { background: var(--gris); border-radius: 18px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+.tarjeta img { width: 100%; aspect-ratio: 34 / 44; object-fit: cover; background: #000; display: block; }
+.tarjeta-txt { padding: 10px 12px 12px; display: grid; gap: 4px; justify-items: start; font-size: 13px; }
+.tarjeta-txt strong { font-size: 13px; letter-spacing: -.01em; }
+.chip-cat { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.veredicto { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 980px; }
+.veredicto.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.veredicto.no { background: color-mix(in srgb, var(--error) 16%, transparent); color: var(--error); }
+
+/* ===== Tamaño y peso ===== */
+.escenario:not([data-fase="inicio"]) .zona.ancha { aspect-ratio: 297 / 210; max-height: none; background: #f5f5f7; }
+@media (prefers-color-scheme: dark) { .escenario:not([data-fase="inicio"]) .zona.ancha { background: #1d1d1f; } }
+.ajustes { display: grid; gap: 12px; padding-top: 10px; }
+.ajustes .campo input {
+  font: inherit; font-size: 14px; color: var(--texto); background: var(--bg); border: 1px solid var(--linea);
+  border-radius: 12px; padding: 9px 12px; width: 100%; min-width: 0;
+}
+.ajustes .campo input:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
+.insignia.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+
+/* Calidad externa: la foto subida llena el cuadro grande; las tarjetas muestran el grano completo y se pueden elegir */
+.zona.con-foto { background: #f5f5f7; }
+.tarjeta { cursor: pointer; }
+.tarjeta:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.tarjeta.sel { outline: 2px solid var(--azul); outline-offset: -2px; }
+.tarjeta img { object-fit: contain; }
+
+/* Tamaño y peso sin hoja A4: marcar una medida conocida sobre la foto */
+.escenario[data-fase="calibrando"] .zona { cursor: crosshair; }
+.zona .punto-ref {
+  position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+  background: var(--azul); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 2px 8px rgba(0, 0, 0, .4); pointer-events: none;
+}
+.zona .linea-ref { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.zona .linea-ref line { stroke: var(--azul); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(255, 255, 255, .9)); }
+.acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 14px; }

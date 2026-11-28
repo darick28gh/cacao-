@@ -62,3 +62,17 @@ este repositorio (licencia por confirmar), por lo que fallan hasta que se coloqu
 - Los granos que se superponen se cuentan como uno.
 - Las imágenes públicas tienen un tinte verdoso propio de su captura; con fotos tomadas en otras condiciones el desempeño puede caer.
 - Los puntajes son valores de decisión de la SVM, no probabilidades.
+
+## Tres etapas: tamaño y peso, grano entero, corte
+1. **Tamaño y peso** (`front/tamano.html`, `POST /tamano`, `backend/app/tamano.py`): una foto de granos enteros sobre una hoja A4 → largo, ancho, peso
+   estimado, «granos por 100 g» y reparto pequeño / mediano / grande. La hoja A4 hace de regla (se corrige la perspectiva); no hace falta balanza.
+   El peso sale de supuestos (espesor 59 % del ancho, densidad 1,0 g/cm³; contrastados con 11 promedios publicados, error típico ~13 %) **no validados con granos propios**; con una pesada de referencia queda calibrado.
+   Fotos para probar en `fotos_prueba/` (granos reales sobre hoja A4 con escala supuesta, ver su LEEME).
+2. **Grano entero** (`front/calidad.html`, `POST /calidad-externa`, `backend/app/calidad_externa.py`, entrenamiento en `entrenamiento_calidad_externa/`):
+   foto de UN grano entero sobre fondo claro → buena o mala calidad **externa** (color y textura de la cáscara; no mide fermentación). SVM sobre color (HSV + CIELAB)
+   entrenada con CocoaBeansQCV (Mendeley, CC BY 4.0): macro-F1 0,95 [0,91; 0,98] en 119 fotos de grupos no vistos (azar 0,50). Sube varias fotos y compara con
+   etiquetas. Fotos para probar en `fotos_prueba_calidad_externa/` (30 apartadas; etiquetas selladas en `reservado_calidad_externa/`).
+3. **Corte** (`front/index.html`): el modelo CT clasifica las mitades cortadas (nivel de fermentación interno).La estimación de fermentación sin cortar con cubos hiperespectrales se probó y **no superó al azar** con lotes nuevos; se retiró del sistema. El código y
+los resultados están en `fermentacion-no-destructiva/` (carpeta `integracion_retirada/`).
+
+

@@ -6,11 +6,13 @@ Documentación interactiva en http://localhost:8800/docs
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, Request, UploadFile
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from app import tamano as tamano_mod
+from app.calidad_externa import CalidadExterna
 from app.servicio import AVISO, MAX_BYTES, ErrorEntrada, Servicio
 
 estado = {}
@@ -19,6 +21,7 @@ estado = {}
 @asynccontextmanager
 async def ciclo(_app):
     estado["servicio"] = Servicio()
+    estado["calidad_externa"] = CalidadExterna()
     yield
     estado.clear()
 
@@ -116,6 +119,36 @@ def modelo():
 def predecir(archivo: UploadFile = File(..., description="Imagen JPEG o PNG del grano cortado sobre fondo negro")):
     datos = archivo.file.read(MAX_BYTES + 1)
     return estado["servicio"].predecir(datos)
+
+
+@app.post("/tamano")
+def tamano(archivo: UploadFile = File(..., description="Foto desde arriba de granos enteros separados sobre una hoja A4 blanca"),
+           peso_muestra_g: float | None = Form(None, description="Peso real de esos granos, si se conoce (calibra el peso estimado)"),
+           corte_pequeno_g: float = Form(tamano_mod.CORTE_PEQUENO_G), corte_grande_g: float = Form(tamano_mod.CORTE_GRANDE_G),
+           libre: bool = Form(False, description="Foto sin hoja A4: tamaño relativo, o mm y gramos si se marca una referencia"),
+           ref_x1: float | None = Form(None), ref_y1: float | None = Form(None), ref_x2: float | None = Form(None),
+           ref_y2: float | None = Form(None), ref_mm: float | None = Form(None, description="Distancia real (mm) entre los dos puntos marcados; puntos en fracciones 0 a 1")):
+    datos = archivo.file.read(MAX_BYTES + 1)
+    im = estado["servicio"].abrir(datos)
+    if ref_mm is not None:
+        puntos = (ref_x1, ref_y1, ref_x2, ref_y2)
+        if any(p is None or not 0.0 <= p <= 1.0 for p in puntos):
+            raise ErrorEntrada(422, "referencia_invalida", "Marque dos puntos dentro de la foto.")
+        return tamano_mod.medir_libre(im, (*puntos, ref_mm), peso_muestra_g, corte_pequeno_g, corte_grande_g)
+    if libre:
+        return tamano_mod.medir_libre(im, None, peso_muestra_g, corte_pequeno_g, corte_grande_g)
+    return tamano_mod.medir(im, peso_muestra_g, corte_pequeno_g, corte_grande_g)
+
+
+@app.get("/calidad-externa/modelo")
+def calidad_externa_modelo():
+    return estado["calidad_externa"].meta
+
+
+@app.post("/calidad-externa")
+def calidad_externa(archivo: UploadFile = File(..., description="Foto de UN grano entero sobre fondo claro y liso")):
+    datos = archivo.file.read(MAX_BYTES + 1)
+    return estado["calidad_externa"].evaluar(estado["servicio"].abrir(datos))
 
 
 @app.post("/contar", response_model=Conteo)

@@ -1,0 +1,46 @@
+{
+  "version": "calidad-externa-v1.0",
+  "dataset": "CocoaBeansQCV (Mendeley Data, doi 10.17632/sr279sf4hs.1, CC BY 4.0)",
+  "representacion": "C",
+  "hiperparametros": {
+    "C": 100,
+    "gamma": "0.003"
+  },
+  "clases": [
+    "malo",
+    "bueno"
+  ],
+  "fotos_desarrollo": 886,
+  "grupos": 460,
+  "semilla": 2026,
+  "validacion_cruzada_f1_macro": {
+    "C": 0.953,
+    "CT": 0.948
+  },
+  "prueba_por_grupos": {
+    "fotos": 119,
+    "macro_f1": 0.949,
+    "ic95": [
+      0.907,
+      0.983
+    ],
+    "exactitud": 0.95,
+    "matriz_malo_bueno": [
+      [
+        52,
+        1
+      ],
+      [
+        5,
+        61
+      ]
+    ]
+  },
+  "fotos_apartadas": {
+    "fotos": 30,
+    "aciertos": 29,
+    "macro_f1": 0.967
+  },
+  "azar_macro_f1": 0.5,
+  "fecha": "2026-11-28T16:09:44"
+}

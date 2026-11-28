@@ -1,4 +1,4 @@
-# Frontend: prueba de corte del cacao
+﻿# Frontend: prueba de corte del cacao
 
 Interfaz web estática (HTML + CSS + JavaScript, sin framework ni compilación) para el prototipo de clasificación de categorías
 visuales de fermentación del cacao. Es un proyecto independiente: solo habla con el backend por HTTP, no comparte código ni
@@ -49,3 +49,8 @@ Acepta imágenes JPEG o PNG de hasta 10 MB con uno o varios granos cortados sobr
 superponen se cuentan como uno). El modelo se entrenó con un grano por imagen, por lo que su desempeño con varios granos aún no
 se ha medido; la interfaz lo advierte en la ayuda junto al total. No muestra las métricas de la prueba pública (decisión del
 equipo).
+
+## Tamaño y peso (`tamano.html`)
+Pestañas «1 · Tamaño y peso» y «2 · Corte». Se sube una foto de granos sobre una hoja A4 y se ve primero el **peso medio por grano** y los «granos por 100 g»,
+luego el reparto pequeño / mediano / grande, la hoja con los granos numerados y, plegado, cuántos granos medir y la tabla por grano. «Ajustes» permite indicar el
+peso real de la muestra (calibra) y los cortes de tamaño. Consume `POST /tamano`. Fotos de prueba en `../fotos_prueba/`.
