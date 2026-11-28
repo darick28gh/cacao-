@@ -121,3 +121,10 @@ Límites: un solo dataset (una cámara, un fondo); el fondo por sí solo separa 
 referencia marcada (`ref_x1, ref_y1, ref_x2, ref_y2` como fracciones 0–1 de la foto y `ref_mm` con la distancia real, p. ej. una moneda de 1 sol = 25,5 mm) mide mm y
 gramos **sin corregir la perspectiva** (la foto debe ser cenital). Avisa si el largo medio no es plausible (12–35 mm). Rechaza montones: si solo se pueden medir menos del 40 %
 de los granos estimados responde `granos_pegados`. Una foto de granos amontonados (p. ej. un puñado) no se puede medir con ningún método basado en una sola foto cenital.
+
+## Quitar el fondo en las fotos de corte (`app/fondo.py`)
+`/predecir` y `/contar` aceptan ahora fotos con fondo liso y claro: si la foto no viene sobre negro, se quita el fondo siguiendo el protocolo de Antunes dos Santos (2019, Método A/B):
+umbral de color en CIELAB contra el fondo (estimado con el borde de la foto) → binarizar → quitar polvo → rellenar huecos → aplicar la máscara y dejar el resto en negro.
+La respuesta trae `fondo_removido: true` y un aviso. Falla con claridad (`fondo_no_liso`, `fondo_no_separable`) si el fondo tiene textura, sombras fuertes o el color del grano.
+**Límite importante:** quitar el fondo no corrige el color: el modelo se entrenó con imágenes de tinte verdoso, así que con fotos de color natural el resultado puede ser poco fiable
+(hace falta reentrenar con fotos de color natural). Pruebas: `tests/test_fondo.py` (granos de las muestras sobre fondos claros: IoU > 0,93 con la máscara real).

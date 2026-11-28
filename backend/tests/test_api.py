@@ -100,12 +100,12 @@ def test_rechaza_vacio(cliente):
     assert cliente.post("/predecir", files={"archivo": ("a.jpg", b"", "image/jpeg")}).status_code == 400
 
 
-def test_rechaza_foto_con_fondo(cliente):
+def test_rechaza_foto_con_fondo_que_no_es_liso(cliente):
     ruido = (np.random.default_rng(0).random((300, 300, 3)) * 200 + 40).astype(np.uint8)
     buf = io.BytesIO()
     Image.fromarray(ruido).save(buf, "JPEG")
     r = cliente.post("/predecir", files={"archivo": ("f.jpg", buf.getvalue(), "image/jpeg")})
-    assert r.status_code == 422 and r.json()["error"] == "sin_fondo_negro"
+    assert r.status_code == 422 and r.json()["error"] == "fondo_no_liso"
 
 
 def test_rechaza_imagen_negra(cliente):
@@ -186,7 +186,7 @@ def test_contar_respeta_la_orientacion_exif(cliente):
 def test_contar_rechaza_fondo_y_negro(cliente):
     ruido = (np.random.default_rng(0).random((300, 300, 3)) * 200 + 40).astype(np.uint8)
     r = cliente.post("/contar", files={"archivo": ("f.png", png(ruido), "image/png")})
-    assert r.status_code == 422 and r.json()["error"] == "sin_fondo_negro"
+    assert r.status_code == 422 and r.json()["error"] == "fondo_no_liso"
     r = cliente.post("/contar", files={"archivo": ("n.png", png(np.zeros((200, 200, 3), np.uint8)), "image/png")})
     assert r.status_code == 422 and r.json()["error"] == "grano_no_encontrado"
     assert cliente.post("/contar", files={"archivo": ("a.jpg", b"", "image/jpeg")}).status_code == 400

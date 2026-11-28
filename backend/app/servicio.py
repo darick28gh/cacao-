@@ -24,6 +24,8 @@ FORMATOS = {"JPEG", "PNG"}
 ETIQUETAS = {"marron": "Marrón", "parcialmente_purpura": "Parcialmente púrpura", "purpura": "Púrpura", "pizarroso": "Pizarroso"}
 AVISO = ("La categoría describe la apariencia interna del grano en la imagen. No mide fermentación bioquímica, calidad sensorial "
          "ni sirve para aceptar o rechazar lotes. Los puntajes son valores de decisión de la SVM, no probabilidades.")
+AVISO_FONDO = (" El fondo de la foto se quitó automáticamente. El modelo se entrenó con imágenes de tinte verdoso: con fotos de color natural el "
+               "resultado puede ser poco fiable.")
 AVISO_CONTEO = (AVISO + " El modelo se entrenó con un grano por imagen: su desempeño con varios granos por imagen aún no se ha medido.")
 
 
@@ -79,10 +81,7 @@ class Servicio:
     def predecir(self, datos: bytes) -> dict:
         im = self.abrir(datos)
         t0 = time.perf_counter()
-        if not _tiene_fondo_negro(im):
-            raise ErrorEntrada(422, "sin_fondo_negro",
-                               "La imagen debe contener solo el grano sobre fondo negro (como las imágenes de desarrollo). "
-                               "Las fotos con fondo requieren segmentación previa (Anexo 5).")
+        im, fondo_removido = self._fondo_negro(im)
         try:
             rgb, m = F.preparar_grano(im)
         except F.GranoNoEncontrado as e:
@@ -100,17 +99,22 @@ class Servicio:
             "margen_con_segunda": round(float(puntajes[orden[0]] - puntajes[orden[1]]), 4),
             "modelo": {"version": self.meta["version"], "representacion": self.meta["representacion"], "estado": self.meta["estado"]},
             "tiempo_inferencia_ms": round(ms, 1),
-            "aviso": AVISO,
+            "fondo_removido": fondo_removido,
+            "aviso": AVISO + (AVISO_FONDO if fondo_removido else ""),
         }
+
+    def _fondo_negro(self, im: Image.Image) -> tuple[Image.Image, bool]:
+        """Si la foto no viene sobre fondo negro, se quita el fondo (app/fondo.py) y se deja en negro."""
+        if _tiene_fondo_negro(im):
+            return im, False
+        from .fondo import quitar_fondo      # import tardío: fondo.py usa ErrorEntrada de este módulo
+        return quitar_fondo(im), True
 
     def contar(self, datos: bytes) -> dict:
         """Clasifica cada grano de una imagen sobre fondo negro y cuenta cuántos hay de cada categoría."""
         im = ImageOps.exif_transpose(self.abrir(datos))  # las cajas deben coincidir con lo que muestra el navegador
         t0 = time.perf_counter()
-        if not _tiene_fondo_negro(im):
-            raise ErrorEntrada(422, "sin_fondo_negro",
-                               "La imagen debe contener solo los granos sobre fondo negro (como las imágenes de desarrollo). "
-                               "Las fotos con fondo requieren segmentación previa (Anexo 5).")
+        im, fondo_removido = self._fondo_negro(im)
         rgb = np.asarray(im.convert("RGB"))
         granos, fragmentos = conteo.segmentar(rgb)
         if not granos:
@@ -158,5 +162,6 @@ class Servicio:
             "imagen": {"ancho": im.size[0], "alto": im.size[1]},
             "modelo": {"version": self.meta["version"], "representacion": self.meta["representacion"], "estado": self.meta["estado"]},
             "tiempo_inferencia_ms": round(ms, 1),
-            "aviso": AVISO_CONTEO,
+            "fondo_removido": fondo_removido,
+            "aviso": AVISO_CONTEO + (AVISO_FONDO if fondo_removido else ""),
         }

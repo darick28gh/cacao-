@@ -55,6 +55,7 @@ class Prediccion(BaseModel):
     margen_con_segunda: float
     modelo: ModeloInfo
     tiempo_inferencia_ms: float
+    fondo_removido: bool = False
     aviso: str
 
 
@@ -95,6 +96,7 @@ class Conteo(BaseModel):
     imagen: Dimensiones
     modelo: ModeloInfo
     tiempo_inferencia_ms: float
+    fondo_removido: bool = False
     aviso: str
 
 

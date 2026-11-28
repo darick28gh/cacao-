@@ -13,6 +13,8 @@ const el = {
 
 const CONSEJOS = {
   sin_fondo_negro: "Use una imagen de granos ya recortados sobre fondo negro. Las fotos con fondo necesitan la segmentación previa del Anexo 5.",
+  fondo_no_liso: "Use un fondo liso (papel blanco o gris, sin sombras fuertes) o una foto del grano sobre fondo negro.",
+  fondo_no_separable: "Use un fondo liso de un color distinto al del grano, o una foto sobre fondo negro.",
   grano_no_encontrado: "Use una imagen en la que los granos se distingan del fondo negro.",
   formato_no_admitido: "Use un archivo JPEG o PNG.",
   archivo_grande: "Reduzca el tamaño del archivo; el máximo es 10 MB.",
@@ -21,7 +23,14 @@ const CONSEJOS = {
   archivo_vacio: "El archivo no tiene contenido.",
   demasiados_granos: "Use una imagen con menos granos o divídala en varias.",
 };
+function avisoFondo() {
+  const s = nodo("span", "sep", "fondo quitado");
+  s.append(" ", ayuda("El fondo de la foto se quitó automáticamente y quedó en negro (umbral de color en CIELAB, como en el protocolo de Antunes dos Santos). El modelo se entrenó con imágenes de tinte verdoso: con fotos de color natural el resultado puede ser poco fiable.", "Qué significa fondo quitado"));
+  return s;
+}
 const TITULOS = {
+  fondo_no_liso: "El fondo no es liso",
+  fondo_no_separable: "No se pudo separar el grano del fondo",
   sin_fondo_negro: "La imagen necesita fondo negro",
   grano_no_encontrado: "No se encontró ningún grano",
   demasiados_granos: "Hay demasiados granos",
@@ -163,6 +172,7 @@ function mostrarResultado(j) {
   const t = nodo("span", "sep", `${Math.round(j.tiempo_inferencia_ms)} ms`);
   const v = nodo("span", "sep", `${j.modelo.version}`);
   resumen.append(margen, t, v);
+  if (j.fondo_removido) resumen.append(avisoFondo());
 
   raiz.append(et, cat, etPuntajes, lista, resumen);
   el.resultado.replaceChildren(raiz);
@@ -271,6 +281,7 @@ function mostrarConteo(j) {
 
   const resumen = nodo("p", "resumen");
   resumen.append(nodo("span", "", `${Math.round(j.tiempo_inferencia_ms)} ms`), nodo("span", "sep", j.modelo.version));
+  if (j.fondo_removido) resumen.append(avisoFondo());
   const avisos = [
     [j.fragmentos_ignorados, "fragmento ignorado", "fragmentos ignorados", "Regiones demasiado pequeñas para ser un grano; no se cuentan.", "Qué son los fragmentos"],
     [j.no_evaluados, "región no evaluable", "regiones no evaluables", "Regiones que el preprocesamiento no pudo tratar como grano; no se cuentan.", "Qué son las regiones no evaluables"],
@@ -339,7 +350,7 @@ async function clasificar(archivo) {
     if (mia !== peticion) return; // llegó otra imagen mientras tanto
     if (!r.ok) { mostrarError(TITULOS[j.error] || j.detalle || `Error ${r.status}`, CONSEJOS[j.error]); return; }
     // Un solo grano: lectura detallada con sus puntajes; varios: conteo por categoría y cajas sobre la imagen
-    if (j.total === 1) mostrarResultado({ ...j.granos[0], tiempo_inferencia_ms: j.tiempo_inferencia_ms, modelo: j.modelo });
+    if (j.total === 1) mostrarResultado({ ...j.granos[0], tiempo_inferencia_ms: j.tiempo_inferencia_ms, modelo: j.modelo, fondo_removido: j.fondo_removido });
     else mostrarConteo(j);
   } catch (e) {
     if (mia !== peticion) return;
