@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const el = {
   estado: $("estado"), estadoTexto: $("estado-texto"), esc: $("escenario"), zona: $("zona"), inicio: $("zona-inicio"),
   elegir: $("elegir"), archivo: $("archivo"), nombre: $("nombre"), nueva: $("nueva"), resultado: $("resultado"),
-  peso: $("peso"), corteP: $("corte-p"), corteG: $("corte-g"), remedir: $("remedir"), ajustes: $("ajustes"),
+  hoja: $("hoja"), peso: $("peso"), corteP: $("corte-p"), corteG: $("corte-g"), remedir: $("remedir"), ajustes: $("ajustes"),
 };
 
 const COLOR = { pequeno: "#ff9f0a", mediano: "#34c759", grande: "#0a84ff" };
@@ -16,7 +16,8 @@ const SIN_HOJA = new Set(["sin_hoja", "hoja_no_rectangular", "hoja_no_a4"]);
 const ERRORES = {
   sin_hoja: "Ponga los granos sobre una hoja A4 blanca y fotografíela completa, sobre una mesa de otro color.",
   hoja_no_rectangular: "Muestre la hoja entera, con sus cuatro esquinas visibles y sin cubrirlas.",
-  hoja_no_a4: "Use una hoja A4 entera y tome la foto desde arriba, sin mucha inclinación.",
+  hoja_no_a4: "Use la hoja entera y tome la foto desde arriba, sin mucha inclinación.",
+  hoja_invalida: "Elija el tamaño de la hoja: A4, A3 o carta.",
   sin_granos: "Separe los granos entre sí y manténgalos dentro de la foto, sin tocar el borde.",
   pocos_granos: "Sepárelos entre sí, sin tocarse, sobre un fondo liso.",
   granos_pegados: "Esparza los granos sobre la superficie, sin tocarse ni apilarse, y vuelva a fotografiar.",
@@ -68,6 +69,7 @@ function fase(f) {
   el.resultado.hidden = f === "inicio";
 }
 function cargando() {
+  document.getElementById("modo-imagen")?.remove();
   fase("cargando");
   const c = nodo("div", "cargando"); c.append(nodo("span", "giro"), nodo("span", "", "Midiendo los granos…"));
   el.resultado.replaceChildren(c);
@@ -120,6 +122,11 @@ async function medir() {
   if (el.peso.value) form.append("peso_muestra_g", el.peso.value);
   form.append("corte_pequeno_g", el.corteP.value || "1.0");
   form.append("corte_grande_g", el.corteG.value || "1.3");
+  if (el.hoja.value === "otra") {
+    const l = parseFloat($("hoja-largo").value), c = parseFloat($("hoja-corto").value);
+    if (!(l > 0 && c > 0)) { mostrarError("Faltan las medidas de la hoja", "Escriba el largo y el ancho de su hoja en centímetros."); return; }
+    form.append("hoja", `${Math.round(l * 100) / 10}x${Math.round(c * 100) / 10}`);
+  } else form.append("hoja", el.hoja.value);
   if (modo.libre) form.append("libre", "true");
   if (modo.ref) for (const [k, v] of Object.entries(modo.ref)) form.append(k, String(v));
   try {
@@ -205,7 +212,7 @@ el.zona.addEventListener("click", (e) => {
 });
 
 // ---------------------------------------------------------------- resultado
-function barra(clase, etiqueta, cantidad, porcentaje) {
+function barra(clase, etiqueta, cantidad, porcentaje, filtro) {
   const fila = nodo("li", "puntaje"), cab = nodo("div", "puntaje-cab"), izq = nodo("span", "nom-cat"), punto = nodo("span", "punto-cat");
   punto.style.background = COLOR[clase];
   izq.append(punto, etiqueta);
@@ -216,25 +223,82 @@ function barra(clase, etiqueta, cantidad, porcentaje) {
   rel.style.transition = "none";
   pista.append(rel);
   fila.append(cab, pista);
+  if (filtro) {                                   // al pasar el puntero (o enfocar / tocar) se resaltan en la foto los granos de esta fila
+    fila.classList.add("resaltable"); fila.tabIndex = 0;
+    fila.setAttribute("aria-label", `${etiqueta}: ${cantidad} granos. Resaltar en la foto`);
+    fila.addEventListener("mouseenter", () => resaltar(filtro)); fila.addEventListener("mouseleave", () => resaltar(null));
+    fila.addEventListener("focus", () => resaltar(filtro)); fila.addEventListener("blur", () => resaltar(null));
+    fila.addEventListener("click", () => resaltar(fila.classList.toggle("fijada") ? filtro : null));
+  }
   return fila;
 }
-function tablaDe(cabeceras, filas, titulo) {
+function tablaDe(cabeceras, filas, titulo, ids) {
   const plan = nodo("details", "plan");
   plan.append(nodo("summary", "", titulo));
   const tabla = nodo("table", "tabla-granos"), cab = nodo("tr");
   for (const x of cabeceras) cab.append(nodo("th", "", x));
   tabla.append(cab);
-  for (const fila of filas) { const f = nodo("tr"); for (const v of fila) f.append(nodo("td", "", v)); tabla.append(f); }
+  filas.forEach((fila, i) => {
+    const f = nodo("tr"); for (const v of fila) f.append(nodo("td", "", v));
+    if (ids) { f.classList.add("resaltable"); f.addEventListener("mouseenter", () => resaltar((g) => g.id === ids[i])); f.addEventListener("mouseleave", () => resaltar(null)); }
+    tabla.append(f);
+  });
   const caja = nodo("div", "tabla-caja"); caja.append(tabla); plan.append(caja);
   return plan;
 }
+let ultimoR = null, capaSvg = null;
+function agregarCapa(r) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "resalte"); svg.setAttribute("viewBox", `0 0 ${r.imagen.ancho_px} ${r.imagen.alto_px}`);
+  svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+  el.zona.append(svg); capaSvg = svg;
+}
+function resaltar(filtro) {   // oscurece la foto salvo los granos que cumplen el filtro y los rodea con un borde blanco
+  const svg = capaSvg, r = ultimoR;
+  if (!svg || !r) return;
+  svg.replaceChildren();
+  const sel = filtro ? r.granos.filter((g) => g.contorno && g.contorno.length > 2 && filtro(g)) : [];
+  if (!sel.length) return;
+  const ns = "http://www.w3.org/2000/svg", W = r.imagen.ancho_px, H = r.imagen.alto_px, pts = (g) => g.contorno.map((p) => p.join(",")).join(" ");
+  const crear = (t, a) => { const n = document.createElementNS(ns, t); for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); return n; };
+  const defs = crear("defs", {}), mask = crear("mask", { id: "mascara-resalte", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H });
+  mask.append(crear("rect", { x: 0, y: 0, width: W, height: H, fill: "#fff" }));
+  for (const g of sel) mask.append(crear("polygon", { points: pts(g), fill: "#000" }));
+  defs.append(mask); svg.append(defs, crear("rect", { x: 0, y: 0, width: W, height: H, fill: "rgba(0,0,0,.62)", mask: "url(#mascara-resalte)" }));
+  for (const g of sel) svg.append(crear("polygon", { points: pts(g), fill: "none", stroke: "#fff", "stroke-width": 2.5, "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round" }));
+}
 function mostrarResultadoImagen(r) {
-  const img = ponerImagen("data:image/jpeg;base64," + r.imagen_jpg_base64, r.imagen.ancho_px, r.imagen.alto_px);
-  img.alt = "Granos medidos, numerados y coloreados por tamaño";
+  ultimoR = r;
+  const poner = (b64, alt) => { const img = ponerImagen("data:image/jpeg;base64," + b64, r.imagen.ancho_px, r.imagen.alto_px); img.alt = alt; agregarCapa(r); };
+  poner(r.imagen_jpg_base64, "Granos medidos, numerados y coloreados por tamaño");
+  document.getElementById("modo-imagen")?.remove();
 }
 function noMedidos(ign) {
   const n = (ign.en_borde || 0) + (ign.muy_pequeno || 0) + (ign.muy_grande || 0) + (ign.agrupados || 0) + (ign.fragmentos || 0);
   return n;
+}
+
+const NOMBRE_HOJA = { a5: "A5 (14,8 × 21 cm)", a4: "A4 (21 × 29,7 cm)", a3: "A3 (29,7 × 42 cm)", carta: "Carta (21,6 × 27,9 cm)" };
+function avisoHoja(esc, L) {   // el largo medio no es de cacao: casi seguro la hoja no es del tamaño elegido
+  const caja = nodo("div", "aviso-hoja"); caja.setAttribute("role", "alert");
+  caja.append(nodo("p", "error-titulo", "Revise el tamaño de la hoja"), nodo("p", "error-texto", esc.advertencia));
+  if (esc.sugerencia_hoja) {
+    const s = esc.sugerencia_hoja, b = nodo("button", "pildora", `Medir como hoja ${NOMBRE_HOJA[s.hoja]}`); b.type = "button";
+    b.addEventListener("click", () => { el.hoja.value = s.hoja; $("hoja-otra").hidden = true; medir(); });
+    caja.append(nodo("p", "error-texto", `Con ${NOMBRE_HOJA[s.hoja]} el largo medio sería de ${num(s.largo_medio_mm, 1)} mm. Si su hoja es de otra medida, elíjala en «Ajustes» (o escriba sus medidas en «Otra medida»).`), b);
+  } else caja.append(nodo("p", "error-texto", "Elija en «Ajustes» el tamaño real de su hoja (o escriba sus medidas en «Otra medida»)."));
+  return caja;
+}
+
+function resumenTamano(r) {          // lo que se guarda en el lote: resumen y una fila por grano
+  const L = r.lote;
+  return {
+    archivo: archivo ? archivo.name : "", n: L.n, peso_medio_g: L.peso_medio_g, peso_sd_g: L.peso_sd_g, calibrado: r.peso.calibrado, error_tipico_pct: r.peso.error_tipico_pct,
+    largo_medio_mm: L.largo_medio_mm, ancho_medio_mm: L.ancho_medio_mm, hoja: (r.escala && (r.escala.hoja || r.escala.origen)) || "", plausible: !(r.escala && r.escala.plausible === false),
+    por_clase: Object.fromEntries(L.por_clase.map((x) => [x.clase, x.cantidad])),
+    no_medidos: noMedidos(r.ignorados),
+    granos: r.granos.map((g) => [g.largo_mm, g.ancho_mm, g.peso_g, g.clase]),
+  };
 }
 
 function pintar(r) {
@@ -247,9 +311,10 @@ function pintar(r) {
   ins.append(r.peso.calibrado ? "Peso calibrado con su balanza " : "Peso estimado, sin balanza ", ayuda(
     r.peso.calibrado
       ? "El factor de peso se ajustó para que la suma de la muestra coincida con el peso que usted indicó. Vale para estos granos; otro lote o otra humedad puede variar."
-      : `El peso sale del volumen de un elipsoide con el espesor supuesto en ${num(r.peso.razon_espesor_supuesta * 100, 0)} % del ancho y una densidad de ${num(r.peso.densidad_efectiva_g_cm3, 1)} g/cm³. Son supuestos tomados de la literatura (error típico de ~13 % por variedad), no validados con granos pesados de este proyecto. Pese una muestra para calibrar.`,
+      : `El peso sale del volumen de un elipsoide con el espesor supuesto en ${num(r.peso.razon_espesor_supuesta * 100, 0)} % del ancho y una densidad de ${num(r.peso.densidad_efectiva_g_cm3, 1)} g/cm³. Son supuestos tomados de la literatura; contrastados con 11 promedios publicados, el error típico es de ~${r.peso.error_tipico_pct} %. No están validados con granos pesados de este proyecto. Pese una muestra para calibrar.`,
     "Cómo se calcula el peso"));
   raiz.append(ins);
+  if (r.escala && r.escala.plausible === false && !manual) raiz.append(avisoHoja(r.escala, r.lote));
   if (manual) {
     const s = nodo("span", "insignia"); s.append(`Escala: su referencia de ${num(r.escala.referencia_mm, 1)} mm · perspectiva sin corregir `, ayuda(
       "Con una referencia marcada a mano la medida es menos exacta que con la hoja A4: la foto debe estar tomada desde arriba y la referencia debe estar a la misma altura que los granos.", "Qué cambia sin la hoja"));
@@ -257,25 +322,27 @@ function pintar(r) {
     if (r.escala.advertencia) raiz.append(nodo("p", "error-texto", r.escala.advertencia));
   }
 
-  const et = nodo("p", "etiqueta", "Peso medio por grano");
+  const et = nodo("p", "etiqueta", `Peso medio por grano · promedio de los ${L.n} granos medidos`);
   const h = nodo("h2", "categoria"); h.append(nodo("span", "", `${num(L.peso_medio_g)} g`));
   const sub = nodo("p", "resumen-sc");
   sub.append(nodo("span", "", `${num(L.granos_por_100_g, 0)} granos por 100 g`));
+  if (r.peso.error_tipico_pct) sub.append(nodo("span", "sep", `error típico ±${r.peso.error_tipico_pct} %`));
   if (L.peso_medio_ic95_g) sub.append(nodo("span", "sep", `entre ${num(L.peso_medio_ic95_g[0])} y ${num(L.peso_medio_ic95_g[1])} g`));
   sub.append(" ", ayuda("«Granos por 100 g» es el índice que usan las normas de cacao (cuenta de granos). El intervalo es el del promedio con 95 % de confianza para esta muestra.", "Qué es granos por 100 g"));
 
   const et2 = nodo("p", "etiqueta sub", "Tamaño");
   const lista = nodo("ul", "puntajes"); lista.style.marginTop = "10px";
-  for (const c of L.por_clase) lista.append(barra(c.clase, c.etiqueta, c.cantidad, c.porcentaje));
+  for (const c of L.por_clase) lista.append(barra(c.clase, c.etiqueta, c.cantidad, c.porcentaje, (g) => g.clase === c.clase));
 
   const med = nodo("p", "resumen-sc");
-  med.append(nodo("span", "", `${L.n} granos medidos`), nodo("span", "sep", `${num(L.largo_medio_mm, 1)} × ${num(L.ancho_medio_mm, 1)} mm`));
+  med.append(nodo("span", "", `${L.n} granos medidos`), nodo("span", "sep", `${num(L.largo_medio_mm, 1)} × ${num(L.ancho_medio_mm, 1)} mm`), nodo("span", "sep", `≈ ${num(L.peso_medio_g * L.n, 1)} g en total`));
   const nm = noMedidos(r.ignorados);
   if (nm) med.append(nodo("span", "sep", `${nm} no medidos`), " ", ayuda("Objetos que tocan el borde, fragmentos muy pequeños o granos pegados entre sí. Sepárelos y vuelva a medir.", "Por qué no se midieron"));
 
   raiz.append(et, h, sub, et2, lista, med);
 
-  const cta = nodo("a", "pildora cta", "Continuar con el grano entero"); cta.href = "calidad.html";
+  if (window.Lotes) Lotes.botonAgregar(raiz, "tamano", () => resumenTamano(r));
+  const cta = nodo("a", "pildora cta", "Continuar con la prueba de corte"); cta.href = "index.html";
   raiz.append(cta);
 
   const mas = nodo("details", "fiab");
@@ -291,7 +358,7 @@ function pintar(r) {
 
   const etiq = Object.fromEntries(L.por_clase.map((c) => [c.clase, c.etiqueta]));
   raiz.append(tablaDe(["N.º", "Largo (mm)", "Ancho (mm)", "Peso (g)", "Tamaño"],
-    r.granos.map((g) => [String(g.id), num(g.largo_mm, 1), num(g.ancho_mm, 1), num(g.peso_g), etiq[g.clase]]), "Medidas por grano"));
+    r.granos.map((g) => [String(g.id), num(g.largo_mm, 1), num(g.ancho_mm, 1), num(g.peso_g), etiq[g.clase]]), "Medidas por grano", r.granos.map((g) => g.id)));
 
   el.resultado.replaceChildren(raiz);
   mostrarResultadoImagen(r);
@@ -309,7 +376,7 @@ function pintarRelativo(r) {
   const sub = nodo("p", "resumen-sc");
   sub.append(nodo("span", "", `el 80 % central va de ${num(L.tamano_rel_p10)}× a ${num(L.tamano_rel_p90)}× la mediana`));
   const lista = nodo("ul", "puntajes"); lista.style.marginTop = "10px";
-  for (const c of L.por_clase) lista.append(barra(c.clase, c.etiqueta, c.cantidad, c.porcentaje));
+  for (const c of L.por_clase) lista.append(barra(c.clase, c.etiqueta, c.cantidad, c.porcentaje, (g) => g.clase === c.clase));
   raiz.append(ins, et, h, sub, lista);
 
   const nm = noMedidos(r.ignorados);
@@ -322,7 +389,7 @@ function pintarRelativo(r) {
   const fila = nodo("div", "acciones"); fila.append(a);
   raiz.append(nodo("p", "etiqueta sub", "Para obtener mm y gramos"), fila);
   raiz.append(tablaDe(["N.º", "Largo ×", "Ancho ×", "Tamaño ×", "Clase"],
-    r.granos.map((g) => [String(g.id), num(g.largo_rel), num(g.ancho_rel), num(g.tamano_rel), L.por_clase.find((c) => c.clase === g.clase).etiqueta]), "Tamaño por grano (frente a la mediana)"));
+    r.granos.map((g) => [String(g.id), num(g.largo_rel), num(g.ancho_rel), num(g.tamano_rel), L.por_clase.find((c) => c.clase === g.clase).etiqueta]), "Tamaño por grano (frente a la mediana)", r.granos.map((g) => g.id)));
   el.resultado.replaceChildren(raiz);
   mostrarResultadoImagen(r);
   el.remedir.hidden = false;
@@ -332,6 +399,7 @@ function pintarRelativo(r) {
 el.elegir.addEventListener("click", (e) => { e.stopPropagation(); el.archivo.click(); });
 el.archivo.addEventListener("change", () => { elegirArchivo(el.archivo.files[0]); el.archivo.value = ""; });
 el.nueva.addEventListener("click", () => el.archivo.click());
+el.hoja.addEventListener("change", () => { $("hoja-otra").hidden = el.hoja.value !== "otra"; });
 el.remedir.addEventListener("click", medir);
 for (const ev of ["dragenter", "dragover"]) el.zona.addEventListener(ev, (e) => { e.preventDefault(); el.zona.classList.add("arrastrando"); });
 for (const ev of ["dragleave", "drop"]) el.zona.addEventListener(ev, (e) => { e.preventDefault(); el.zona.classList.remove("arrastrando"); });

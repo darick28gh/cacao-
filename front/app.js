@@ -352,6 +352,11 @@ async function clasificar(archivo) {
     // Un solo grano: lectura detallada con sus puntajes; varios: conteo por categoría y cajas sobre la imagen
     if (j.total === 1) mostrarResultado({ ...j.granos[0], tiempo_inferencia_ms: j.tiempo_inferencia_ms, modelo: j.modelo, fondo_removido: j.fondo_removido });
     else mostrarConteo(j);
+    if (window.Lotes && el.resultado.firstElementChild) {
+      Lotes.botonAgregar(el.resultado.firstElementChild, "corte", () => ({
+        archivo: archivo.name, total: j.total, conteo: Object.fromEntries(j.conteo.map((c) => [c.categoria, c.cantidad])), fondo_removido: !!j.fondo_removido,
+      }));
+    }
   } catch (e) {
     if (mia !== peticion) return;
     mostrarError("No se pudo conectar con el servicio", `Dirección: ${API}. Inicie el backend y vuelva a intentar.`);

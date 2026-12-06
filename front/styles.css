@@ -300,3 +300,71 @@ h1 { margin: 0; font-size: clamp(2.25rem, 6.4vw, 4rem); line-height: 1.07; font-
 .zona .linea-ref { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .zona .linea-ref line { stroke: var(--azul); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(255, 255, 255, .9)); }
 .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 14px; }
+
+.ajustes .campo select { font: inherit; font-size: 14px; }
+.ajustes .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Resaltar en la foto los granos de una fila (tamaño o calidad) al pasar el puntero */
+.zona .resalte { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; border-radius: inherit; }
+.puntaje.resaltable { cursor: pointer; border-radius: 10px; margin-inline: -8px; padding: 6px 8px; transition: background-color .15s; }
+.puntaje.resaltable:hover, .puntaje.resaltable:focus-visible, .puntaje.resaltable.fijada { background: color-mix(in srgb, var(--azul) 12%, transparent); outline: none; }
+.tabla-granos tr.resaltable:hover td { background: color-mix(in srgb, var(--azul) 12%, transparent); }
+
+.aviso-hoja { margin: 4px 0 18px; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, #ff9f0a 14%, transparent); }
+.aviso-hoja .error-titulo { margin: 0 0 4px; }
+.aviso-hoja .pildora { margin-top: 8px; }
+
+/* ===== Lotes e informe ===== */
+.lote-btn { appearance: none; border: 1px solid var(--linea); background: transparent; color: var(--texto); font: inherit; font-size: 12px; padding: 5px 12px; border-radius: 980px; cursor: pointer; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lote-btn:hover { background: var(--gris); }
+.pildora.sec { background: transparent; color: var(--azul); box-shadow: inset 0 0 0 1px var(--azul); }
+.pildora.sec:hover { background: color-mix(in srgb, var(--azul) 10%, transparent); }
+.pildora.sec:disabled { color: var(--suave); box-shadow: inset 0 0 0 1px var(--linea); cursor: default; background: transparent; }
+.acciones-inf { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 18px; }
+.nota-inf, .inf-nota { margin: 0; font-size: 13px; color: var(--suave); line-height: 1.45; }
+.dialogo-lote { border: 0; border-radius: 22px; padding: 26px; width: min(460px, calc(100vw - 32px)); background: var(--bg); color: var(--texto); box-shadow: 0 24px 80px rgba(0, 0, 0, .45); }
+.dialogo-lote::backdrop { background: rgba(0, 0, 0, .55); }
+.dialogo-lote h2 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.02em; }
+.dialogo-lote h3 { margin: 22px 0 10px; font-size: 15px; }
+.dialogo-lote form { display: grid; gap: 12px; margin-top: 14px; }
+.dialogo-lote input, .dialogo-lote select, .inf-ficha input { font: inherit; font-size: 14px; color: var(--texto); background: var(--bg); border: 1px solid var(--linea); border-radius: 12px; padding: 9px 12px; width: 100%; min-width: 0; }
+.dialogo-lote input[aria-invalid="true"] { border-color: var(--error); }
+.informe { max-width: 980px; margin: 0 auto; padding: 0 16px 48px; }
+.inf-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 4px 0 18px; }
+.archivo-json { cursor: pointer; }
+.inf-ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 22px; }
+.inf-vacio { text-align: center; padding: 40px 16px; display: grid; gap: 16px; justify-items: center; color: var(--suave); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 26px; }
+.kpi { background: var(--gris); border-radius: 20px; padding: 18px 20px; }
+.kpi p { margin: 0; }
+.kpi-valor { font-size: 2rem; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+.kpi-et { font-size: 13px; color: var(--suave); margin-top: 6px !important; }
+.kpi-nota { font-size: 12px; color: var(--suave); margin-top: 2px !important; }
+.inf-seccion { margin: 30px 0 0; padding-top: 22px; border-top: 1px solid var(--linea); }
+.inf-seccion h2 { margin: 0 0 14px; font-size: 1.35rem; letter-spacing: -.02em; }
+.inf-sub { margin: 18px 0 4px; font-size: 13px; color: var(--suave); }
+.tabla-inf { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tabla-inf th, .tabla-inf td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+.tabla-inf th { font-size: 12px; font-weight: 600; color: var(--suave); }
+.inf-avisos { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; }
+.inf-fotos { margin-top: 14px; font-size: 13px; }
+.inf-fotos ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.inf-pie { margin: 26px 0 0; font-size: 12px; color: var(--suave); }
+.inf-historial { margin-top: 52px; }
+.inf-historial h2 { font-size: 1.35rem; letter-spacing: -.02em; }
+.veredicto.dud { background: color-mix(in srgb, #ff9f0a 18%, transparent); color: #b06a00; }
+@media (prefers-color-scheme: dark) { .veredicto.dud { color: #ffb340; } }
+.solo-impresion { display: none; }
+@media print {
+  :root:root:root { --bg: #fff; --gris: #f3f3f5; --texto: #111; --suave: #555; --linea: #cfcfd4; --azul: #0066cc; color-scheme: light; }
+  .no-imprimir, .nav, .pie, .saltar { display: none !important; }
+  body { background: #fff !important; color: #111 !important; font-size: 11pt; }
+  .solo-impresion { display: block; font-size: 10pt; color: #555; margin: 0 0 10pt; }
+  .informe { max-width: none; padding: 0; }
+  .inf-seccion { break-inside: avoid; margin-top: 16pt; padding-top: 10pt; }
+  .kpi { border: 1px solid #cfcfd4; }
+  .relleno { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .veredicto, .punto-cat, .pista { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.puntajes + .inf-nota { margin-top: 14px; }

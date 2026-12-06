@@ -1,4 +1,4 @@
-﻿# Frontend: prueba de corte del cacao
+# Frontend: prueba de corte del cacao
 
 Interfaz web estática (HTML + CSS + JavaScript, sin framework ni compilación) para el prototipo de clasificación de categorías
 visuales de fermentación del cacao. Es un proyecto independiente: solo habla con el backend por HTTP, no comparte código ni
@@ -54,3 +54,10 @@ equipo).
 Pestañas «1 · Tamaño y peso» y «2 · Corte». Se sube una foto de granos sobre una hoja A4 y se ve primero el **peso medio por grano** y los «granos por 100 g»,
 luego el reparto pequeño / mediano / grande, la hoja con los granos numerados y, plegado, cuántos granos medir y la tabla por grano. «Ajustes» permite indicar el
 peso real de la muestra (calibra) y los cortes de tamaño. Consume `POST /tamano`. Fotos de prueba en `../fotos_prueba/`.
+
+## Lotes e informe (`informe.html`, `lotes.js`, `informe.js`)
+Un **lote** es una compra o partida de cacao. En la barra superior se elige o crea el lote de trabajo («Elegir lote»); en cada etapa, el botón «Añadir al informe del lote» guarda el resumen
+(y una fila por grano en el tamaño y peso) en ese lote. Todo vive en el navegador (`localStorage`): para otro equipo hay que descargar la copia de seguridad (JSON).
+La página **Informe** junta las dos etapas: peso medio con intervalo de confianza de 95 % (varias fotos se combinan con varianza ponderada), granos por 100 g con el error del método, reparto de
+tamaños y niveles de fermentación del corte, cada porcentaje con su intervalo de Wilson de 95 %. Los **límites** de la norma o del comprador los escribe el usuario (no hay valores por
+defecto) y cada indicador sale «Cumple», «No cumple» o «No concluyente» según su intervalo. Exporta a PDF (imprimir), CSV para Excel (separador «;» y coma decimal) y JSON.

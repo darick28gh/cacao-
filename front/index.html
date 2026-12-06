@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Prueba de corte del cacao</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261205a">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -21,8 +21,8 @@
       <span class="nav-titulo">Calidad del cacao</span>
       <nav class="pestanas" aria-label="Etapas">
         <a class="pestana" href="tamano.html">1 · Tamaño y peso</a>
-        <a class="pestana" href="calidad.html">2 · Grano entero</a>
-        <a class="pestana" href="index.html" aria-current="page">3 · Corte</a>
+        <a class="pestana" href="index.html" aria-current="page">2 · Corte</a>
+        <a class="pestana" href="informe.html">Informe</a>
       </nav>
       <button id="estado" class="estado" type="button" aria-live="polite"><span class="punto"></span><span id="estado-texto">Conectando…</span></button>
     </div>
@@ -61,7 +61,7 @@
 
   <footer class="pie">
     <div class="pie-in">
-      <p>Describe la apariencia interna de los granos en la imagen. No mide fermentación bioquímica ni calidad sensorial, y no sirve para aceptar o rechazar lotes.</p>
+      <p>Estima el nivel de fermentación a partir de la apariencia interna del grano cortado. Es una lectura visual: no es un análisis bioquímico ni mide calidad sensorial, y no sirve para aceptar o rechazar lotes.</p>
       <details class="modelo">
         <summary>Acerca del modelo</summary>
         <dl id="modelo-datos" class="datos"></dl>
@@ -70,6 +70,7 @@
   </footer>
 
   <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="lotes.js?v=20261205a"></script>
+  <script src="app.js?v=20261205a"></script>
 </body>
 </html>

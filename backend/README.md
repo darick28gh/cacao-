@@ -1,4 +1,4 @@
-﻿# Backend: categorías visuales de fermentación del cacao
+# Backend: categorías visuales de fermentación del cacao
 
 API FastAPI que clasifica granos de cacao cortados (sobre fondo negro) en una de cuatro categorías visuales:
 marrón, parcialmente púrpura, púrpura y pizarroso. Acepta una imagen con un grano o con varios, y en ese caso cuenta cuántos hay
@@ -109,13 +109,6 @@ Pruebas: `tests/test_tamano.py` (escenas sintéticas con medidas conocidas: erro
 Errores claros: `sin_hoja`, `hoja_no_rectangular`, `hoja_no_a4`, `sin_granos`, `demasiados_granos`, `cortes_invalidos`, `peso_invalido`.
 
 
-## Calidad externa del grano entero (`POST /calidad-externa`)
-Módulo `app/calidad_externa.py` + `modelos/calidad_externa_v1.joblib/.json`. Recibe UNA foto de un grano entero sobre fondo claro y liso (se segmenta por diferencia
-de color con el borde de la foto) y devuelve buena/mala calidad externa con probabilidad calibrada (`dudoso` si la probabilidad de «bueno» está entre 0,35 y 0,65), el
-recorte que ve el modelo y los datos de validación. `GET /calidad-externa/modelo` da los metadatos. Rechaza fotos con más de un grano o sin grano distinguible
-(`grano_no_encontrado`). **No mide fermentación**: describe la cáscara. Pruebas: `tests/test_calidad_externa.py` con 6 fotos de `tests/muestras_ce/`.
-Límites: un solo dataset (una cámara, un fondo); el fondo por sí solo separa las clases con 64 % de exactitud, lo que indica diferencias entre sesiones de foto.
-
 ### Tamaño y peso sin hoja A4
 `POST /tamano` también acepta fotos sin hoja: con `libre=true` da solo el **tamaño relativo** de cada grano frente a la mediana del grupo (sin mm ni gramos); con una
 referencia marcada (`ref_x1, ref_y1, ref_x2, ref_y2` como fracciones 0–1 de la foto y `ref_mm` con la distancia real, p. ej. una moneda de 1 sol = 25,5 mm) mide mm y
@@ -128,3 +121,15 @@ umbral de color en CIELAB contra el fondo (estimado con el borde de la foto) →
 La respuesta trae `fondo_removido: true` y un aviso. Falla con claridad (`fondo_no_liso`, `fondo_no_separable`) si el fondo tiene textura, sombras fuertes o el color del grano.
 **Límite importante:** quitar el fondo no corrige el color: el modelo se entrenó con imágenes de tinte verdoso, así que con fotos de color natural el resultado puede ser poco fiable
 (hace falta reentrenar con fotos de color natural). Pruebas: `tests/test_fondo.py` (granos de las muestras sobre fondos claros: IoU > 0,93 con la máscara real).
+
+### Tamaño de hoja (`hoja`)
+`POST /tamano` acepta `hoja` = `a5`, `a4` (por defecto), `a3`, `carta` o medidas propias en mm (`297x210`).
+El peso sin balanza informa su `error_tipico_pct` (18 %: RMSE de la validación dejando uno fuera con 11 promedios publicados; MAPE 14,9 %, sesgo +2,7 %; error de promedios, no de granos sueltos); con `peso_muestra_g` queda calibrado.
+La hoja se detecta como la región más clara y poco saturada de la foto (umbral relativo de 0,55 sobre el percentil 92 del brillo, para que una esquina en sombra no la deje de cinco lados).
+
+### Color de referencia con la hoja y granos con moho o rotos (`/tamano`)
+Para la calidad por grano, la foto se normaliza con la hoja blanca como referencia (color y exposición: hoja a gris neutro con L* = 72,5, como el fondo de las fotos de entrenamiento).
+Sin esto, en una foto con la hoja más clara o con tinte casi todos los granos salían «malos»: en una imagen de 30 granos hecha con IA, 33 de 36 salían malos; con la normalización, 28 de 31
+acertados (ningún grano bueno marcado como malo; 3 malos marcados como buenos). En la hoja armada con los 30 granos apartados bajó de 23/25 a 21/25 porque esa foto es un pegado artificial
+(granos de fotos con otra exposición sobre una hoja más clara), que no cumple el supuesto físico de la normalización. Los granos con moho blanco o rotos que quedaban en dos o tres trozos se unen
+si, juntos, forman un grano de tamaño normal, y solo se parte un grano en dos si su área es de más de uno. La normalización no se aplica sin hoja (modo con referencia manual).

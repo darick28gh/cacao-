@@ -129,3 +129,77 @@ def test_referencia_invalida():
     with pytest.raises(ErrorEntrada) as e:
         T.medir_libre(im.crop((10, 10, 1475, 1040)), (0.3, 0.3, 0.3, 0.3, 25.5))        # los dos puntos coinciden
     assert e.value.codigo == "referencia_invalida"
+
+
+def test_hoja_alineada_con_el_borde_de_la_foto_se_reconoce():
+    """Hoja casi recta (sin perspectiva): el contorno puede empezar a mitad de un lado; no debe contarse como una esquina más."""
+    im, verdad = escena(n=20, quad=((180, 140), (1520, 140), (1520, 1090), (180, 1090)))
+    r = T.medir(im)
+    assert r["lote"]["n"] == len(verdad)
+    assert abs(np.mean([g["largo_mm"] for g in r["granos"]]) - np.mean([v[0] for v in verdad])) < 0.8
+
+
+def test_la_sombra_no_se_suma_al_grano():
+    """Sombra gris suave bajo cada grano: el largo medido no debe crecer por la sombra."""
+    from scipy import ndimage as ndi
+    im, verdad = escena(n=16, plana=True)
+    a = np.asarray(im).astype(float)
+    oscuro = (a.max(axis=2) < 150).astype(float)
+    sombra = ndi.gaussian_filter(np.roll(oscuro, (25, 18), axis=(0, 1)), 14) * 0.45
+    a = a * (1 - sombra[..., None] * (a.min(axis=2, keepdims=True) > 200))
+    r = T.medir_libre(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).crop((10, 10, 1475, 1040)), (0.1, 0.5, 0.1 + 500 / 1465, 0.5, 100.0))
+    assert abs(np.mean([g["largo_mm"] for g in r["granos"]]) - np.mean([v[0] for v in verdad])) < 3.0
+
+
+def test_tamano_de_hoja_escala_las_medidas():
+    im, _ = escena(n=16, quad=((180, 140), (1520, 140), (1520, 1090), (180, 1090)))
+    a4 = T.medir(im, hoja="a4")
+    a3 = T.medir(im, hoja="a3")
+    assert a3["escala"]["hoja"] == "a3"
+    razon = a3["lote"]["largo_medio_mm"] / a4["lote"]["largo_medio_mm"]
+    assert abs(razon - 420 / 297) < 0.03                       # una hoja A3 es 1,414 veces más larga que una A4
+    with pytest.raises(ErrorEntrada) as e:
+        T.medir(im, hoja="oficio")
+    assert e.value.codigo == "hoja_invalida"
+
+
+def test_hoja_con_medidas_propias():
+    im, _ = escena(n=12, quad=((180, 140), (1520, 140), (1520, 1090), (180, 1090)))
+    a4 = T.medir(im, hoja="a4")
+    propia = T.medir(im, hoja="297x210")
+    assert abs(propia["lote"]["largo_medio_mm"] - a4["lote"]["largo_medio_mm"]) < 0.05
+    a5 = T.medir(im, hoja="a5")
+    assert abs(a5["lote"]["largo_medio_mm"] / a4["lote"]["largo_medio_mm"] - 210 / 297) < 0.03     # sheet más chica -> granos más chicos
+    for malo in ("10x10", "9999x9999", "abc"):
+        with pytest.raises(ErrorEntrada):
+            T.medir(im, hoja=malo)
+
+
+def test_la_sombra_en_una_esquina_no_hace_perder_la_hoja():
+    """Foto real de celular: una esquina de la hoja quedó en sombra y la hoja salía de cinco lados («No veo la hoja A4»)."""
+    im, _ = escena(n=14, quad=((180, 140), (1520, 140), (1520, 1090), (180, 1090)))
+    a = np.asarray(im, dtype=np.float64).copy()
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    sombra = ((xx - 180) + (1090 - yy) < 520) & (xx >= 180) & (yy <= 1090)          # triángulo oscuro en la esquina inferior izquierda de la hoja
+    a[sombra] *= 0.6
+    r = T.medir(Image.fromarray(a.clip(0, 255).astype(np.uint8)))
+    assert r["escala"]["plausible"] and r["lote"]["n"] >= 10
+
+
+def test_cada_grano_trae_su_contorno_para_resaltarlo():
+    im, _ = escena(n=12, quad=((180, 140), (1520, 140), (1520, 1090), (180, 1090)))
+    r = T.medir(im)
+    ancho, alto = r["imagen"]["ancho_px"], r["imagen"]["alto_px"]
+    for g in r["granos"]:
+        assert len(g["contorno"]) >= 6
+        assert all(0 <= x <= ancho and 0 <= y <= alto for x, y in g["contorno"])
+
+
+def test_sugiere_otra_hoja_si_el_largo_no_es_de_cacao():
+    im, _ = escena(n=14, quad=((180, 140), (1520, 140), (1520, 1090), (180, 1090)))        # granos de ~23 mm en una hoja A4
+    ok = T.medir(im, hoja="a4")
+    assert ok["escala"]["plausible"] and "sugerencia_hoja" not in ok["escala"]
+    mal = T.medir(im, hoja="a3")                                                         # se elige A3: los granos salen de ~32 mm
+    assert mal["escala"]["plausible"] is False and mal["escala"]["sugerencia_hoja"]["hoja"] == "a4"
+    assert 21 < mal["escala"]["sugerencia_hoja"]["largo_medio_mm"] < 25

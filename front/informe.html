@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Informe del lote de cacao</title>
+  <link rel="stylesheet" href="styles.css?v=20261205a">
+</head>
+<body>
+  <a class="saltar" href="#principal">Ir al contenido</a>
+
+  <header class="nav no-imprimir">
+    <div class="nav-in">
+      <span class="nav-titulo">Calidad del cacao</span>
+      <nav class="pestanas" aria-label="Etapas">
+        <a class="pestana" href="tamano.html">1 · Tamaño y peso</a>
+        <a class="pestana" href="index.html">2 · Corte</a>
+        <a class="pestana" href="informe.html" aria-current="page">Informe</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="principal" class="informe">
+    <section class="portada no-imprimir">
+      <h1>Informe del lote.</h1>
+      <p class="bajada" id="sub"></p>
+    </section>
+
+    <section id="sin-lote" class="inf-vacio" hidden>
+      <p>Aún no hay un lote elegido. Un lote es una compra o partida de cacao: ahí se juntan las fotos de las tres etapas.</p>
+      <button id="elegir-lote" type="button" class="pildora">Elegir o crear un lote</button>
+    </section>
+
+    <div id="informe" hidden></div>
+
+    <section class="inf-historial no-imprimir" aria-label="Todos los lotes">
+      <h2>Todos los lotes</h2>
+      <div id="historial-tabla"></div>
+      <div class="inf-acciones">
+        <button id="exportar-todo" type="button" class="enlace">Descargar copia de seguridad de todos los lotes</button>
+        <label class="enlace archivo-json">Importar copia de seguridad<input id="importar-json" type="file" accept="application/json,.json" hidden></label>
+      </div>
+      <p class="inf-nota">Los lotes se guardan solo en este navegador. Para usarlos en otro equipo o por seguridad, descargue la copia.</p>
+    </section>
+  </main>
+
+  <footer class="pie no-imprimir">
+    <div class="pie-in"><p>Describe la muestra: tamaño, peso y nivel de fermentación visual. No es un análisis bioquímico ni mide humedad o sabor, y no sirve por sí solo para aceptar o rechazar un lote.</p></div>
+  </footer>
+
+  <script src="lotes.js?v=20261205a"></script>
+  <script src="informe.js?v=20261205a"></script>
+</body>
+</html>

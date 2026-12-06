@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Tamaño y peso del lote de cacao</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261205a">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -21,8 +21,8 @@
       <span class="nav-titulo">Calidad del cacao</span>
       <nav class="pestanas" aria-label="Etapas">
         <a class="pestana" href="tamano.html" aria-current="page">1 · Tamaño y peso</a>
-        <a class="pestana" href="calidad.html">2 · Grano entero</a>
-        <a class="pestana" href="index.html">3 · Corte</a>
+        <a class="pestana" href="index.html">2 · Corte</a>
+        <a class="pestana" href="informe.html">Informe</a>
       </nav>
       <button id="estado" class="estado" type="button" aria-live="polite"><span class="punto"></span><span id="estado-texto">Conectando…</span></button>
     </div>
@@ -58,6 +58,25 @@
           <summary>Ajustes</summary>
           <div class="ajustes">
             <label class="campo">
+              <span>Tamaño de la hoja
+                <span class="ayuda"><button type="button" class="info" aria-describedby="tip-hoja" aria-label="Por qué importa"><svg aria-hidden="true"><use href="#i-info"/></svg></button><span role="tooltip" id="tip-hoja" class="tip">La hoja es la regla: si usa otro tamaño que el elegido, todas las medidas salen mal. Una hoja bond común es A4 (21 × 29,7 cm); A3 mide 29,7 × 42 cm y carta 21,6 × 27,9 cm.</span></span>
+              </span>
+              <select id="hoja">
+                <option value="a4" selected>A4 (21 × 29,7 cm)</option>
+                <option value="a5">A5 (14,8 × 21 cm)</option>
+                <option value="a3">A3 (29,7 × 42 cm)</option>
+                <option value="carta">Carta (21,6 × 27,9 cm)</option>
+                <option value="otra">Otra medida…</option>
+              </select>
+            </label>
+            <div class="campo" id="hoja-otra" hidden>
+              <span>Medidas reales de su hoja (cm)</span>
+              <div class="dos">
+                <input id="hoja-largo" type="number" min="5" max="150" step="0.1" inputmode="decimal" placeholder="Largo" aria-label="Largo de la hoja en cm">
+                <input id="hoja-corto" type="number" min="5" max="150" step="0.1" inputmode="decimal" placeholder="Ancho" aria-label="Ancho de la hoja en cm">
+              </div>
+            </div>
+            <label class="campo">
               <span>Peso real de estos granos (g), si lo conoce
                 <span class="ayuda"><button type="button" class="info" aria-describedby="tip-peso" aria-label="Para qué sirve"><svg aria-hidden="true"><use href="#i-info"/></svg></button><span role="tooltip" id="tip-peso" class="tip">Opcional. Sin este dato el peso es una estimación a partir de las medidas. Con él, el peso queda ajustado a su muestra (pese exactamente los granos de la foto).</span></span>
               </span>
@@ -87,6 +106,7 @@
   </footer>
 
   <script src="config.js"></script>
-  <script src="tamano.js"></script>
+  <script src="lotes.js?v=20261205a"></script>
+  <script src="tamano.js?v=20261205a"></script>
 </body>
 </html>

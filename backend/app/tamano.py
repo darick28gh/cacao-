@@ -1,4 +1,4 @@
-﻿"""Tamaño y peso de una muestra de granos enteros a partir de UNA foto, sin balanza ni equipo especial.
+"""Tamaño y peso de una muestra de granos enteros a partir de UNA foto, sin balanza ni equipo especial.
 
 Los granos se colocan sobre una hoja A4 blanca (210 × 297 mm) y se fotografía desde arriba. La hoja es la regla:
 se detectan sus cuatro esquinas, se corrige la perspectiva y se mide cada grano en milímetros.
@@ -13,25 +13,42 @@ from __future__ import annotations
 import base64
 import io
 import math
+import re
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from scipy import ndimage as ndi
+from scipy.stats import t as student_t
 from skimage.color import rgb2lab
 from skimage.filters import threshold_otsu
 from skimage.measure import approximate_polygon, find_contours, label, regionprops
-from skimage.morphology import convex_hull_image, h_maxima
+from skimage.morphology import convex_hull_image, disk, h_maxima
 from skimage.segmentation import find_boundaries, watershed
 from skimage.transform import ProjectiveTransform, warp
 
 from .servicio import ErrorEntrada
 
 HOJA_MM = (210.0, 297.0)          # A4
+HOJAS = {"a5": (148.0, 210.0), "a4": (210.0, 297.0), "a3": (297.0, 420.0), "carta": (215.9, 279.4)}      # lado corto × lado largo, en mm
+
+
+def dimensiones_hoja(hoja: str) -> tuple[float, float]:
+    """Una hoja conocida (a5, a4, a3, carta) o medidas propias en mm con la forma «210x297» (50 a 1500 mm)."""
+    if hoja in HOJAS:
+        return HOJAS[hoja]
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)", hoja)
+    if m:
+        a, b = sorted((float(m.group(1)), float(m.group(2))))
+        if 50 <= a and b <= 1500 and b / a <= 1.65:
+            return a, b
+    raise ErrorEntrada(422, "hoja_invalida", "Tamaño de hoja no admitido: use A5, A4, A3, carta o escriba las medidas de su hoja.")
 ESC = 4.0                          # píxeles por mm en la hoja rectificada
 LADO_DETECCION = 900               # tamaño de la copia con la que se busca la hoja
 LADO_MAX = 2600                    # tamaño máximo con el que se rectifica
 MARGEN_MM = 8.0                    # franja de la hoja que se ignora (sombras y bordes)
 AREA_MIN_MM2, AREA_MAX_MM2 = 40.0, 700.0
+CROMA_MIN = 16.0                   # croma CIELAB por encima del de la hoja para ser grano
+L_OSCURO = 33.0                    # luminosidad L* por debajo de la cual todo se considera grano (granos casi negros)
 # Contraste con 11 promedios publicados de granos secos fermentados (Dong Nai, Vietnam: 9 variedades; Venezuela; México):
 #  - con el espesor medido, masa / volumen del elipsoide = 0,99 ± 0,12 g/cm³  → DENSIDAD_EF = 1,0
 #  - espesor / ancho = 0,59 ± 0,06 (0,54 a 0,71)                              → RAZON_ESPESOR = 0,59
@@ -43,6 +60,7 @@ MAX_GRANOS = 400
 CLASES = ("pequeno", "mediano", "grande")
 ETIQUETAS = {"pequeno": "Pequeño", "mediano": "Mediano", "grande": "Grande"}
 COLORES = {"pequeno": (255, 159, 10), "mediano": (52, 199, 89), "grande": (10, 132, 255)}
+ERROR_TIPICO_PESO_PCT = 18        # RMSE relativo del peso sin balanza: validación dejando uno fuera con 11 promedios publicados (MAPE 14,9 %, sesgo +2,7 %); es un error de PROMEDIOS, no de granos sueltos
 
 AVISO = ("Medidas tomadas de una foto sobre hoja A4. El espesor y la densidad son supuestos: sin balanza, el peso es una "
          "estimación; con una pesada de referencia queda calibrado a esa muestra.")
@@ -52,6 +70,11 @@ def _gris(rgb: np.ndarray) -> np.ndarray:
     return rgb @ np.array([0.299, 0.587, 0.114])
 
 
+def _area_poligono(p: np.ndarray) -> float:
+    x, y = p[:, 1], p[:, 0]
+    return abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))) / 2
+
+
 def _hoja_esquinas(rgb: np.ndarray) -> np.ndarray:
     """Cuatro esquinas (x, y) de la hoja, en el sistema de la imagen recibida (alto × ancho × 3, 0..1)."""
     alto, ancho = rgb.shape[:2]
@@ -59,7 +82,8 @@ def _hoja_esquinas(rgb: np.ndarray) -> np.ndarray:
     pq = np.asarray(Image.fromarray((rgb * 255).astype(np.uint8)).resize((max(8, int(ancho * f)), max(8, int(alto * f))), Image.BILINEAR)) / 255.0
     v, mn = pq.max(axis=2), pq.min(axis=2)
     s = (v - mn) / (v + 1e-6)
-    m = (v >= max(0.40, 0.78 * np.percentile(v, 92))) & (s <= 0.28)
+    # 0,55 y no 0,78: la sombra de una esquina de la hoja la dejaba fuera de la máscara y la hoja salía de cinco lados (fotos reales de celular)
+    m = (v >= max(0.40, 0.55 * np.percentile(v, 92))) & (s <= 0.28)
     m = ndi.binary_opening(m, iterations=2)
     lab, n = ndi.label(m)
     if n == 0:
@@ -71,14 +95,12 @@ def _hoja_esquinas(rgb: np.ndarray) -> np.ndarray:
     casco = convex_hull_image(ndi.binary_fill_holes(comp))
     cont = max(find_contours(casco.astype(float), 0.5), key=len)
     diag = math.hypot(*casco.shape)
-    tol, pts = 0.004 * diag, cont
-    while tol < 0.25 * diag:
-        pts = approximate_polygon(cont, tol)
-        if len(pts) <= 5:
-            break
-        tol *= 1.35
-    pts = pts[:-1] if len(pts) == 5 else pts
-    if len(pts) != 4:
+    pts = approximate_polygon(cont, 0.004 * diag)[:-1]       # anillo abierto; el punto de partida del contorno puede caer a mitad de un lado
+    while len(pts) > 4:                                      # se quita el vértice que menos área aporta hasta quedar en 4 esquinas
+        n_v = len(pts)
+        areas = [abs(np.cross(pts[(i + 1) % n_v] - pts[i - 1], pts[i] - pts[i - 1])) / 2 for i in range(n_v)]
+        pts = np.delete(pts, int(np.argmin(areas)), axis=0)
+    if len(pts) != 4 or _area_poligono(pts) < 0.92 * casco.sum():
         raise ErrorEntrada(422, "hoja_no_rectangular", "No se pudieron distinguir las cuatro esquinas de la hoja. Muéstrela completa y sin cubrir.")
     xy = pts[:, ::-1] / f                       # (fila, col) → (x, y) a la escala recibida
     c = xy.mean(axis=0)
@@ -86,13 +108,13 @@ def _hoja_esquinas(rgb: np.ndarray) -> np.ndarray:
     return xy
 
 
-def _rectificar(rgb: np.ndarray, esq: np.ndarray) -> np.ndarray:
+def _rectificar(rgb: np.ndarray, esq: np.ndarray, hoja_mm: tuple[float, float] = HOJA_MM) -> np.ndarray:
     lados = [np.linalg.norm(esq[(i + 1) % 4] - esq[i]) for i in range(4)]
     a, b = (lados[0] + lados[2]) / 2, (lados[1] + lados[3]) / 2
     razon = max(a, b) / max(1e-6, min(a, b))
     if not 1.2 <= razon <= 1.65:
-        raise ErrorEntrada(422, "hoja_no_a4", "La hoja no tiene proporción de A4. Use una hoja A4 entera y tome la foto desde arriba.")
-    ancho_mm, alto_mm = (HOJA_MM[1], HOJA_MM[0]) if a >= b else HOJA_MM
+        raise ErrorEntrada(422, "hoja_no_a4", "La hoja no tiene la proporción esperada. Use la hoja entera y tome la foto desde arriba.")
+    ancho_mm, alto_mm = (hoja_mm[1], hoja_mm[0]) if a >= b else hoja_mm
     w, h = int(round(ancho_mm * ESC)), int(round(alto_mm * ESC))
     destino = np.array([[0, 0], [w, 0], [w, h], [0, h]], float)
     t = ProjectiveTransform()
@@ -105,9 +127,13 @@ def _separar(mascara: np.ndarray) -> np.ndarray:
     lab = label(mascara)
     sal = np.zeros_like(lab)
     k = 0
-    for r in regionprops(lab):
+    props = regionprops(lab)
+    compactos = [r.area for r in props if r.solidity >= 0.9 and r.area > AREA_MIN_MM2 * ESC ** 2]
+    tipica = float(np.median(compactos)) if len(compactos) >= 3 else (float(np.median([r.area for r in props])) if props else 0.0)
+    for r in props:
         sub = lab[r.slice] == r.label
-        if r.solidity < 0.88 and r.area > 2 * AREA_MIN_MM2 * ESC ** 2:
+        # solo se parte lo que tiene forma de dos granos pegados Y el área de más de uno (así un grano gris o con moho, de contorno irregular, no se corta en dos)
+        if r.solidity < 0.88 and r.area > 1.6 * tipica and r.area > 2 * AREA_MIN_MM2 * ESC ** 2:
             dist = ndi.distance_transform_edt(np.pad(sub, 1))[1:-1, 1:-1]
             marc = label(h_maxima(ndi.gaussian_filter(dist, 1.5), 0.15 * dist.max()))
             if marc.max() > 1:
@@ -119,6 +145,63 @@ def _separar(mascara: np.ndarray) -> np.ndarray:
         k += 1
         sal[r.slice][sub] = k
     return sal
+
+
+def _unir_fragmentos(lab: np.ndarray) -> np.ndarray:
+    """Un grano con moho blanco o roto puede quedar en dos o tres trozos separados. Si dos trozos pequeños, juntos, forman un grano
+    de tamaño normal (su envolvente convexa), se unen en uno. No se une nada a un grano que ya está completo."""
+    props = regionprops(lab)
+    if len(props) < 3:
+        return lab
+    areas = np.array([r.area for r in props], float)
+    ref = float(np.median(areas[areas >= 0.6 * areas.max()]))          # área de un grano completo
+    lab = lab.copy()
+    for r in sorted(props, key=lambda p: p.area):
+        if r.area >= 0.7 * ref or not (lab == r.label).any():
+            continue
+        dist = ndi.distance_transform_edt(lab != r.label)
+        vecinos = [int(v) for v in np.unique(lab[(dist < 5 * ESC) & (lab > 0) & (lab != r.label)])]
+        mejor = None
+        for v in vecinos:
+            av = float((lab == v).sum())
+            if av >= 0.75 * ref:
+                continue
+            union = (lab == r.label) | (lab == v)
+            ys, xs = np.where(union)
+            hull = convex_hull_image(union[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+            if 0.7 * ref <= hull.sum() <= 1.5 * ref and (mejor is None or hull.sum() < mejor[1]):
+                mejor = (v, hull.sum(), (ys.min(), xs.min(), hull))
+        if mejor:
+            v, _, (y0, x0, hull) = mejor
+            sub = lab[y0:y0 + hull.shape[0], x0:x0 + hull.shape[1]]
+            sub[hull & ((sub == 0) | (sub == r.label))] = v
+            lab[lab == r.label] = v
+    return lab
+
+
+def _envolvente_convexa(lab: np.ndarray, area_max_px: float) -> np.ndarray:
+    """Cada grano suelto se rellena con su envolvente convexa (un grano es convexo): recupera zonas oscuras que el color no captó.
+    Solo donde no hay otro grano; los montones (área grande) no se tocan."""
+    sal = lab.copy()
+    for r in regionprops(lab):
+        if r.area > area_max_px:
+            continue
+        hull = convex_hull_image(r.image)
+        sub = sal[r.slice]
+        sub[hull & (sub == 0)] = r.label
+    return sal
+
+
+def _contorno(lab: np.ndarray, etiqueta: int) -> list[list[int]]:
+    """Contorno simplificado del grano (lista de [x, y] en píxeles de la imagen devuelta), para resaltarlo en la página."""
+    m = lab == etiqueta
+    ys, xs = np.where(m)
+    if ys.size == 0:
+        return []
+    y0, x0 = ys.min(), xs.min()
+    sub = np.pad(m[y0:ys.max() + 1, x0:xs.max() + 1], 1)
+    c = approximate_polygon(max(find_contours(sub.astype(float), 0.5), key=len), 1.2)
+    return [[int(x0 + p[1] - 1), int(y0 + p[0] - 1)] for p in c]
 
 
 def _imagen_resultado(rect: np.ndarray, lab: np.ndarray, granos: list[dict], fuente_px: int = 26) -> str:
@@ -140,7 +223,8 @@ def _imagen_resultado(rect: np.ndarray, lab: np.ndarray, granos: list[dict], fue
 
 
 def medir(imagen: Image.Image, peso_muestra_g: float | None = None,
-          corte_pequeno: float = CORTE_PEQUENO_G, corte_grande: float = CORTE_GRANDE_G) -> dict:
+          corte_pequeno: float = CORTE_PEQUENO_G, corte_grande: float = CORTE_GRANDE_G, hoja: str = "a4") -> dict:
+    hoja_mm = dimensiones_hoja(hoja)
     if not 0 < corte_pequeno < corte_grande:
         raise ErrorEntrada(422, "cortes_invalidos", "El corte de «pequeño» debe ser menor que el de «grande».")
     if peso_muestra_g is not None and not 0 < peso_muestra_g < 5000:
@@ -151,16 +235,21 @@ def medir(imagen: Image.Image, peso_muestra_g: float | None = None,
         im = im.resize((int(im.width * f), int(im.height * f)), Image.LANCZOS)
     rgb = np.asarray(im, dtype=np.float64) / 255.0
 
-    rect = _rectificar(rgb, _hoja_esquinas(rgb))
+    rect = _rectificar(rgb, _hoja_esquinas(rgb), hoja_mm)
     gris = _gris(rect)
     m = int(MARGEN_MM * ESC)
     interior = np.zeros(gris.shape, bool)
     interior[m:-m, m:-m] = True
-    papel = float(np.median(gris[interior]))
-    umbral = min(threshold_otsu(gris[interior]), 0.8 * papel)
-    masc = (gris < umbral) & interior
-    masc = ndi.binary_fill_holes(ndi.binary_opening(masc, iterations=2))
-    lab = _separar(masc)
+    # El grano es cromático (marrón) o muy oscuro; la sombra sobre la hoja es gris neutra. Por eso se segmenta por color (croma en CIELAB)
+    # y no por brillo: así la sombra no se suma al grano y los granos claros no se pierden.
+    lab_r = rgb2lab(rect)
+    croma = np.hypot(lab_r[..., 1], lab_r[..., 2])
+    base = float(np.median(croma[interior]))
+    masc = ((croma - base > CROMA_MIN) | (lab_r[..., 0] < L_OSCURO)) & interior
+    masc = ndi.binary_opening(masc, iterations=2)
+    masc = ndi.binary_fill_holes(ndi.binary_closing(masc, structure=disk(int(2.5 * ESC))))     # une los trozos de un mismo grano oscuro
+    masc = ndi.binary_dilation(masc) & interior       # el umbral de croma recorta ~1 px (0,25 mm) del borde: se devuelve
+    lab = _envolvente_convexa(_unir_fragmentos(_separar(masc)), AREA_MAX_MM2 * ESC ** 2)
 
     granos, ignorados = [], {"muy_pequeno": 0, "muy_grande": 0, "en_borde": 0}
     for r in regionprops(lab):
@@ -181,8 +270,42 @@ def medir(imagen: Image.Image, peso_muestra_g: float | None = None,
     if len(granos) > MAX_GRANOS:
         raise ErrorEntrada(422, "demasiados_granos", f"Hay más de {MAX_GRANOS} granos en la foto.")
 
-    return _cerrar(granos, rect, lab, peso_muestra_g, corte_pequeno, corte_grande, ignorados, ESC, 26,
-                   {"origen": "hoja_a4", "perspectiva_corregida": True})
+    res = _cerrar(granos, rect, lab, peso_muestra_g, corte_pequeno, corte_grande, ignorados, ESC, 26,
+                  {"origen": "hoja_" + hoja, "hoja": hoja, "hoja_mm": list(hoja_mm), "perspectiva_corregida": True})
+    _revisar_escala(res, hoja_mm)
+    return res
+
+
+LARGO_TIPICO_MM = (17.0, 30.0)     # rango en el que cae el largo medio de un lote de cacao seco; fuera de él casi seguro la hoja no es la elegida
+LARGO_REFERENCIA_MM = 23.0         # largo medio habitual, para sugerir qué hoja es
+
+
+def _revisar_escala(res: dict, hoja_mm: tuple[float, float]) -> None:
+    """Si el largo medio no es de cacao, probablemente la hoja no es del tamaño elegido: lo avisa y sugiere la hoja que daría un largo habitual."""
+    largo = res["lote"]["largo_medio_mm"]
+    res["escala"]["plausible"] = LARGO_TIPICO_MM[0] <= largo <= LARGO_TIPICO_MM[1]
+    if res["escala"]["plausible"]:
+        return
+    cand = []
+    for nombre, dim in HOJAS.items():
+        if dim == hoja_mm:
+            continue
+        l = largo * dim[1] / hoja_mm[1]                       # el largo medido crece con el lado de la hoja
+        if LARGO_TIPICO_MM[0] <= l <= LARGO_TIPICO_MM[1]:
+            cand.append((abs(l - LARGO_REFERENCIA_MM), nombre, l))
+    res["escala"]["advertencia"] = (f"Con esta hoja, el largo medio sale {largo} mm, fuera de lo habitual en cacao seco ({LARGO_TIPICO_MM[0]:.0f} a {LARGO_TIPICO_MM[1]:.0f} mm). "
+                                    "Lo más probable es que su hoja no sea del tamaño elegido.")
+    if cand:
+        _, nombre, l = min(cand)
+        res["escala"]["sugerencia_hoja"] = {"hoja": nombre, "largo_medio_mm": round(l, 1)}
+
+
+def _n_para_5_pct(cv: float) -> int:
+    """Granos para estimar el peso medio con ±5 % de precisión relativa: n = (t·CV/0,05)², con t de n − 1 grados de libertad (iterado)."""
+    n = max(2, math.ceil((1.96 * cv / 0.05) ** 2))
+    for _ in range(8):
+        n = max(2, math.ceil((float(student_t.ppf(0.975, n - 1)) * cv / 0.05) ** 2))
+    return n
 
 
 def _cerrar(granos, rect, lab, peso_muestra_g, corte_pequeno, corte_grande, ignorados, px_por_mm, fuente_px, escala) -> dict:
@@ -201,13 +324,15 @@ def _cerrar(granos, rect, lab, peso_muestra_g, corte_pequeno, corte_grande, igno
     n = len(p)
     media, sd = float(p.mean()), float(p.std(ddof=1)) if n > 1 else 0.0
     cv = sd / media if media else 0.0
-    ic = 1.96 * sd / math.sqrt(n) if n > 1 else float("nan")
-    n_5 = math.ceil((1.96 * cv / 0.05) ** 2) if cv else n
+    ic = float(student_t.ppf(0.975, n - 1)) * sd / math.sqrt(n) if n > 1 else float("nan")      # margen de error (t de Student): media ± margen
+    n_5 = _n_para_5_pct(cv) if cv else n
     cuentas = {c: sum(1 for g in granos if g["clase"] == c) for c in CLASES}
     return {
         "modo": "medido",
         "granos": [{"id": g["id"], "largo_mm": round(g["largo_mm"], 1), "ancho_mm": round(g["ancho_mm"], 1),
-                    "area_mm2": round(g["area_mm2"], 0), "peso_g": round(g["peso_g"], 2), "clase": g["clase"]} for g in granos],
+                    "area_mm2": round(g["area_mm2"], 0), "peso_g": round(g["peso_g"], 2), "clase": g["clase"],
+                    "centro_mm": [round(g["_centro"][0] / px_por_mm, 1), round(g["_centro"][1] / px_por_mm, 1)],
+                    "contorno": _contorno(lab, g["_etiqueta"])} for g in granos],
         "lote": {
             "n": n,
             "peso_medio_g": round(media, 2), "peso_sd_g": round(sd, 2), "cv": round(cv, 3),
@@ -218,7 +343,8 @@ def _cerrar(granos, rect, lab, peso_muestra_g, corte_pequeno, corte_grande, igno
             "por_clase": [{"clase": c, "etiqueta": ETIQUETAS[c], "cantidad": cuentas[c], "porcentaje": round(100.0 * cuentas[c] / n, 1)} for c in CLASES],
             "granos_para_mas_menos_5_pct": n_5,
         },
-        "peso": {"calibrado": calibrado, "densidad_efectiva_g_cm3": round(densidad, 3), "razon_espesor_supuesta": RAZON_ESPESOR},
+        "peso": {"calibrado": calibrado, "densidad_efectiva_g_cm3": round(densidad, 3), "razon_espesor_supuesta": RAZON_ESPESOR,
+                 "error_tipico_pct": None if calibrado else ERROR_TIPICO_PESO_PCT},
         "cortes_g": {"pequeno_menor_que": corte_pequeno, "grande_desde": corte_grande},
         "ignorados": ignorados,
         "imagen_jpg_base64": _imagen_resultado(rect, lab, granos, fuente_px),
@@ -351,7 +477,7 @@ def medir_libre(imagen: Image.Image, referencia: tuple | None = None, peso_muest
     return {
         "modo": "relativo",
         "granos": [{"id": g["id"], "largo_rel": round(g["_largo_px"] / largo_mediano, 2), "ancho_rel": round(g["_ancho_px"] / ancho_mediano, 2),
-                    "tamano_rel": round(g["indice"], 2), "clase": g["clase"]} for g in granos],
+                    "tamano_rel": round(g["indice"], 2), "clase": g["clase"], "contorno": _contorno(lab, g["_etiqueta"])} for g in granos],
         "lote": {
             "n": n,
             "por_clase": [{"clase": c, "etiqueta": ETIQUETAS[c], "cantidad": cuentas[c], "porcentaje": round(100.0 * cuentas[c] / n, 1)} for c in CLASES],

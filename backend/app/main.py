@@ -8,11 +8,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
-from app import tamano as tamano_mod
-from app.calidad_externa import CalidadExterna
+from app import informe_pdf, tamano as tamano_mod
 from app.servicio import AVISO, MAX_BYTES, ErrorEntrada, Servicio
 
 estado = {}
@@ -21,7 +20,6 @@ estado = {}
 @asynccontextmanager
 async def ciclo(_app):
     estado["servicio"] = Servicio()
-    estado["calidad_externa"] = CalidadExterna()
     yield
     estado.clear()
 
@@ -127,6 +125,7 @@ def predecir(archivo: UploadFile = File(..., description="Imagen JPEG o PNG del 
 def tamano(archivo: UploadFile = File(..., description="Foto desde arriba de granos enteros separados sobre una hoja A4 blanca"),
            peso_muestra_g: float | None = Form(None, description="Peso real de esos granos, si se conoce (calibra el peso estimado)"),
            corte_pequeno_g: float = Form(tamano_mod.CORTE_PEQUENO_G), corte_grande_g: float = Form(tamano_mod.CORTE_GRANDE_G),
+           hoja: str = Form("a4", description="Tamaño de la hoja bajo los granos: a4, a3 o carta"),
            libre: bool = Form(False, description="Foto sin hoja A4: tamaño relativo, o mm y gramos si se marca una referencia"),
            ref_x1: float | None = Form(None), ref_y1: float | None = Form(None), ref_x2: float | None = Form(None),
            ref_y2: float | None = Form(None), ref_mm: float | None = Form(None, description="Distancia real (mm) entre los dos puntos marcados; puntos en fracciones 0 a 1")):
@@ -139,18 +138,27 @@ def tamano(archivo: UploadFile = File(..., description="Foto desde arriba de gra
         return tamano_mod.medir_libre(im, (*puntos, ref_mm), peso_muestra_g, corte_pequeno_g, corte_grande_g)
     if libre:
         return tamano_mod.medir_libre(im, None, peso_muestra_g, corte_pequeno_g, corte_grande_g)
-    return tamano_mod.medir(im, peso_muestra_g, corte_pequeno_g, corte_grande_g)
+    return tamano_mod.medir(im, peso_muestra_g, corte_pequeno_g, corte_grande_g, hoja.lower())
 
 
-@app.get("/calidad-externa/modelo")
-def calidad_externa_modelo():
-    return estado["calidad_externa"].meta
-
-
-@app.post("/calidad-externa")
-def calidad_externa(archivo: UploadFile = File(..., description="Foto de UN grano entero sobre fondo claro y liso")):
-    datos = archivo.file.read(MAX_BYTES + 1)
-    return estado["calidad_externa"].evaluar(estado["servicio"].abrir(datos))
+@app.post("/informe/pdf")
+async def informe_pdf_endpoint(request: Request):
+    """Recibe el documento del informe (JSON que arma la página) y devuelve el PDF para descargar."""
+    cuerpo = await request.body()
+    if len(cuerpo) > informe_pdf.MAX_BYTES:
+        raise ErrorEntrada(413, "informe_grande", "El informe es demasiado grande para generar el PDF.")
+    try:
+        doc = __import__("json").loads(cuerpo)
+        if not isinstance(doc, dict):
+            raise ValueError
+    except ValueError:
+        raise ErrorEntrada(400, "informe_invalido", "El informe no tiene el formato esperado.")
+    try:
+        pdf = informe_pdf.generar_pdf(doc)
+    except Exception:
+        raise ErrorEntrada(422, "informe_no_generado", "No se pudo generar el PDF con estos datos.")
+    nombre = "".join(c if c.isalnum() or c in "._-" else "_" for c in str(doc.get("archivo", "informe")))[:80] or "informe"
+    return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{nombre}.pdf"'})
 
 
 @app.post("/contar", response_model=Conteo)

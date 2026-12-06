@@ -1,0 +1,55 @@
+﻿Informe del lote
+Código;LOTE-PRUEBA-01
+Fecha;2026-12-05
+Zona o productor;Tarapoto, San Martín (fotos del equipo)
+Variedad o clon;No declarada
+Notas;"Caso de prueba del informe por lote con tres fotos reales; sin pesada ni calibre."
+
+TAMAÑO Y PESO
+Granos medidos;32
+Fotos;3
+Peso medio por grano (g);1,69
+Desviación estándar (g);0,40
+Margen de error 95 % del promedio, t de Student (g);±0,14 (de 1,55 a 1,83)
+Error típico del método sin balanza (%);18
+Granos por 100 g;59,22
+Largo medio (mm);25,71
+Ancho medio (mm);14,48
+Tamaño pequeño (granos);1
+Tamaño mediano (granos);5
+Tamaño grande (granos);26
+
+DETALLE POR GRANO (tamaño y peso)
+Foto;N.º;Largo (mm);Ancho (mm);Peso estimado (g);Tamaño
+cacao1.jpeg;1;23,90;13,80;1,41;grande
+cacao1.jpeg;2;26,20;10,80;0,94;pequeno
+cacao1.jpeg;3;25,60;15,30;1,84;grande
+cacao1.jpeg;4;22,90;13,90;1,36;grande
+cacao1.jpeg;5;27,90;15,50;2,07;grande
+cacao1.jpeg;6;25,40;14,30;1,60;grande
+cacao1.jpeg;7;28,30;14,10;1,74;grande
+cacao1.jpeg;8;30,70;16,50;2,58;grande
+cacao2.jpeg;1;27,50;15,10;1,92;grande
+cacao2.jpeg;2;23,50;14,90;1,61;grande
+cacao2.jpeg;3;22,60;13,80;1,33;grande
+cacao2.jpeg;4;24,50;14,00;1,49;grande
+cacao2.jpeg;5;20,10;14,10;1,24;mediano
+cacao2.jpeg;6;25,00;14,80;1,68;grande
+cacao2.jpeg;7;26,70;14,50;1,73;grande
+cacao2.jpeg;8;20,50;13,70;1,20;mediano
+cacao2.jpeg;9;28,00;15,50;2,08;grande
+cacao2.jpeg;10;27,40;15,50;2,03;grande
+cacao 3.jpeg;1;22,00;13,80;1,29;mediano
+cacao 3.jpeg;2;29,90;14,40;1,92;grande
+cacao 3.jpeg;3;22,00;14,30;1,39;grande
+cacao 3.jpeg;4;30,00;13,90;1,78;grande
+cacao 3.jpeg;5;30,00;14,50;1,95;grande
+cacao 3.jpeg;6;21,50;12,80;1,09;mediano
+cacao 3.jpeg;7;29,40;13,50;1,64;grande
+cacao 3.jpeg;8;22,50;13,40;1,25;mediano
+cacao 3.jpeg;9;29,80;15,10;2,10;grande
+cacao 3.jpeg;10;24,00;15,10;1,70;grande
+cacao 3.jpeg;11;21,80;14,20;1,36;grande
+cacao 3.jpeg;12;26,80;17,30;2,48;grande
+cacao 3.jpeg;13;27,60;15,60;2,07;grande
+cacao 3.jpeg;14;28,40;15,80;2,19;grande
