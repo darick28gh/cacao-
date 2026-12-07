@@ -1,0 +1,5 @@
+# Netlify publica solo la web. El servicio en Python se publica en Render (ver render.yaml).
+# En la copia publicada el tablero pasa a ser la portada (index.html) y la pantalla del corte, corte.html.
+[build]
+  command = "mkdir -p dist && cp front/*.html front/*.js front/*.css dist/ && mv dist/index.html dist/corte.html && mv dist/tablero.html dist/index.html && sed -i 's/index\\.html/corte.html/g; s/tablero\\.html/index.html/g' dist/*.html dist/*.js"
+  publish = "dist"

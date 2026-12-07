@@ -30,7 +30,8 @@ app = FastAPI(
     version="0.1.0",
     lifespan=ciclo,
 )
-origenes = os.environ.get("CACAO_CORS", "http://localhost:5800,http://127.0.0.1:5800").split(",")
+# se quitan espacios y la barra final: al publicar es fácil pegar "https://sitio.netlify.app/" y el origen no coincidiría
+origenes = [o.strip().rstrip("/") for o in os.environ.get("CACAO_CORS", "http://localhost:5800,http://127.0.0.1:5800").split(",") if o.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origenes, allow_methods=["GET", "POST"], allow_headers=["*"])
 
 
