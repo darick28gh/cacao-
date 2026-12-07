@@ -8,7 +8,12 @@ archivos con él.
 
 | Archivo | Para qué sirve |
 |---|---|
-| `index.html`, `styles.css`, `app.js` | La interfaz |
+| `tablero.html`, `tablero.js` | Tablero de lotes: cifras del lote, histograma de pesos, mezcla del corte e historial, con filtro de periodo (página de inicio) |
+| `index.html`, `app.js` | Etapa 2: corte (clasificación y conteo) |
+| `tamano.html`, `tamano.js` | Etapa 1: tamaño y peso |
+| `informe.html`, `informe.js`, `lotes.js` | Informe y lotes guardados en el navegador |
+| `barra.js` | Barra apilada por categoría, compartida por el tablero y el corte |
+| `styles.css` | Estilos (tipografía del sistema) |
 | `config.js` | Dirección del backend (`window.CACAO_API`) |
 | `PRODUCT.md`, `DESIGN.md` | Decisiones de producto y de diseño |
 
@@ -20,7 +25,7 @@ Sirva la carpeta con cualquier servidor estático. Con Python:
 python -m http.server 5800 --bind 127.0.0.1
 ```
 
-(o haga doble clic en `iniciar.bat`) y abra http://localhost:5800. Con el backend encendido, el indicador de estado pasa a «Listo».
+(o haga doble clic en `iniciar.bat`, que usa `servidor.py` y redirige `/` al tablero) y abra http://localhost:5800. Con el backend encendido, el indicador de estado pasa a «Listo».
 
 ## Conexión con el backend
 

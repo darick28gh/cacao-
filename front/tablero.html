@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tablero · MuyuSmart</title>
+  <link rel="stylesheet" href="styles.css?v=20261207b">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-info" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5M10 6.2v.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-der" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <a class="saltar" href="#principal">Ir al contenido</a>
+
+  <header class="nav">
+    <div class="nav-in">
+      <a class="marca-sitio" href="tablero.html">
+        <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#4a1f3c"/><g transform="rotate(35 17 17)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7c4.600 2.200 6.800 5.600 6.800 10S21.600 24.800 17 27c-4.600-2.200-6.800-5.600-6.800-10S12.400 9.200 17 7z"/><path d="M17 8v18"/></g></svg>
+        <b>MuyuSmart</b>
+      </a>
+      <nav class="pestanas" aria-label="Secciones">
+        <a class="pestana" href="tablero.html" aria-current="page">Tablero</a>
+        <a class="pestana" href="tamano.html">1 · Tamaño y peso</a>
+        <a class="pestana" href="index.html">2 · Corte</a>
+        <a class="pestana" href="informe.html">Informe</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="principal">
+    <div class="tb-cab">
+      <div>
+        <h1>Tablero</h1>
+        <p class="bajada">Peso, tamaño y mezcla del corte de sus lotes.</p>
+      </div>
+      <div class="tb-filtros" role="group" aria-label="Filtros">
+        <select id="tb-lote" aria-label="Lote"></select>
+        <div class="periodo" role="group" aria-label="Periodo">
+          <button type="button" data-dias="0" aria-pressed="true">Todo</button>
+          <button type="button" data-dias="30" aria-pressed="false">30 días</button>
+          <button type="button" data-dias="7" aria-pressed="false">7 días</button>
+        </div>
+        <a class="pildora" href="tamano.html">Medir un lote</a>
+      </div>
+    </div>
+
+    <div class="tb">
+      <div id="tb-kpis" class="kpis-t"></div>
+      <div class="tb-grid">
+        <section class="tb-bloque" aria-labelledby="h-histo">
+          <h2 id="h-histo">Peso por grano</h2>
+          <div id="tb-histo"></div>
+        </section>
+        <section class="tb-bloque" aria-labelledby="h-mezcla">
+          <h2 id="h-mezcla">Mezcla del corte</h2>
+          <div id="tb-mezcla"></div>
+        </section>
+        <section class="tb-bloque tb-ancho" aria-labelledby="h-hist">
+          <h2 id="h-hist">Historial de lotes</h2>
+          <div id="tb-hist" class="tb-tabla-wrap"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="pie-in">
+      <p>Los lotes se guardan solo en este navegador. La mezcla del corte es una lectura visual del interior del grano: no es un análisis bioquímico ni sirve por sí sola para aceptar o rechazar un lote.</p>
+    </div>
+  </footer>
+
+  <script src="lotes.js?v=20261207a"></script>
+  <script src="barra.js?v=20261207a"></script>
+  <script src="tablero.js?v=20261207b"></script>
+</body>
+</html>

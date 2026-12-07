@@ -182,7 +182,7 @@ function pintar() {
   }
   // fermentación
   if (corte) {
-    const colores = { marron: "#a8693b", parcialmente_purpura: "#b86f9e", purpura: "#7b3fa0", pizarroso: "#6e6e73" };
+    const colores = { marron: "#a8590f", parcialmente_purpura: "#d06cb0", purpura: "#6d3fc4", pizarroso: "#2a7fb8" };
     const lista = nodo("ul", "puntajes");
     for (const [k, et] of CATEGORIAS) lista.append(barra(et, corte.conteo[k], corte.total, colores[k]));
     const avance = nodo("p", "inf-nota", `Granos evaluados: ${corte.total} de 300 que recomienda la prueba de corte (ISO 1114)${corte.total < 300 ? ". Con menos granos el intervalo de confianza es más ancho." : "."}`);
@@ -245,7 +245,7 @@ function pintar() {
 function documentoPDF(l) {
   const { tam, corte } = ultimo, secs = [];
   const colTam = { pequeno: "#ff9f0a", mediano: "#34c759", grande: "#0a84ff" };
-  const colCorte = { marron: "#a8693b", parcialmente_purpura: "#b86f9e", purpura: "#7b3fa0", pizarroso: "#6e6e73" };
+  const colCorte = { marron: "#a8590f", parcialmente_purpura: "#d06cb0", purpura: "#6d3fc4", pizarroso: "#2a7fb8" };
   if (tam) secs.push({ titulo: "Tamaño y peso", bloques: [
     { tipo: "tabla", cabeceras: ["Dato", "Valor"], filas: ultimo.filasTam || [] },
     { tipo: "barras", titulo: "Reparto por tamaño (porcentaje, con intervalo de 95 %)", items: CLASES_TAM.map(([k, et]) => itemBarra(et, tam.clases[k], tam.N, colTam[k])) },

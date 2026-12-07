@@ -22,6 +22,7 @@ const CONSEJOS = {
   imagen_ilegible: "Verifique que el archivo sea una imagen válida.",
   archivo_vacio: "El archivo no tiene contenido.",
   demasiados_granos: "Use una imagen con menos granos o divídala en varias.",
+  color_fuera_de_dominio: "Use la caja de fondo verde del Anexo 3 o pida la lectura de un experto. Con color natural el modelo no da una categoría confiable.",
 };
 function avisoFondo() {
   const s = nodo("span", "sep", "fondo quitado");
@@ -34,6 +35,7 @@ const TITULOS = {
   sin_fondo_negro: "La imagen necesita fondo negro",
   grano_no_encontrado: "No se encontró ningún grano",
   demasiados_granos: "Hay demasiados granos",
+  color_fuera_de_dominio: "El color del grano es natural: sin categoría",
   formato_no_admitido: "Formato no admitido",
   archivo_grande: "El archivo es demasiado grande",
   imagen_grande: "La imagen es demasiado grande",
@@ -243,29 +245,7 @@ function mostrarConteo(j) {
   const etCuenta = nodo("p", "etiqueta", "Cantidad por categoría");
   etCuenta.append(ayuda("El porcentaje es la parte de los granos detectados que cae en cada categoría (por ejemplo, 5 de 10 granos es el 50 %). No es un porcentaje de fermentación.", "Qué significa el porcentaje"));
   etCuenta.style.marginTop = "32px";
-  const lista = nodo("ul", "puntajes conteo");
-  const mayor = Math.max(...j.conteo.map((c) => c.cantidad));
-  const rellenos = [];
-  for (const c of j.conteo) {
-    const fila = nodo("li", "puntaje" + (c.cantidad === mayor ? " top" : ""));
-    fila.tabIndex = 0;
-    fila.addEventListener("pointerenter", () => resaltar(c.categoria));
-    fila.addEventListener("focus", () => resaltar(c.categoria));
-    for (const ev of ["pointerleave", "blur"]) fila.addEventListener(ev, () => resaltar(null));
-    const cab = nodo("div", "puntaje-cab");
-    const nombre = nodo("span", "nombre-cat");
-    nombre.append(marcaCategoria(c.categoria), c.etiqueta);
-    const valores = nodo("span", "cant");
-    valores.append(nodo("span", "num", String(c.cantidad)), nodo("span", "pct", `${c.porcentaje.toLocaleString("es", { maximumFractionDigits: 1 })} %`));
-    cab.append(nombre, valores);
-    const pista = nodo("div", "pista");
-    const rel = nodo("div", "relleno");
-    rel.style.setProperty("--c", `var(--${c.categoria})`);
-    pista.append(rel);
-    fila.append(cab, pista);
-    lista.append(fila);
-    rellenos.push([rel, (c.cantidad / j.total) * 100]);
-  }
+  const barra = Barra.crear(Object.fromEntries(j.conteo.map((c) => [c.categoria, c.cantidad])), { alEntrar: resaltar });
 
   const detalle = nodo("details", "granos-lista");
   detalle.append(nodo("summary", "", "Ver cada grano"));
@@ -293,10 +273,9 @@ function mostrarConteo(j) {
     resumen.append(s);
   }
 
-  raiz.append(et, total, etCuenta, lista, detalle, resumen);
+  raiz.append(et, total, etCuenta, barra, detalle, resumen);
   el.resultado.replaceChildren(raiz);
   void el.resultado.offsetWidth; // fija el estado inicial para que la transición arranque
-  rellenos.forEach(([r, w]) => { r.style.clipPath = `inset(0 ${100 - w}% 0 0 round 3px)`; });
   if (el.resultado.getBoundingClientRect().top > innerHeight * 0.7) {
     const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.resultado.scrollIntoView({ behavior: reducir ? "auto" : "smooth", block: "start" });

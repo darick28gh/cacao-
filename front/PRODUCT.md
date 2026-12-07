@@ -36,8 +36,8 @@ requieren una segmentación previa (Anexo 5 de la tesis) que aún no está imple
 - Pila: HTML, CSS y JavaScript estáticos, sin framework ni paso de compilación.
 
 ## Brand Commitments
-Sin marca previa. Binding visual constraint del usuario: usar el diseño de https://www.apple.com/la/ como referencia estética
-(sin copiar su marca, logotipos, textos ni imágenes).
+Nombre elegido por el usuario (7 dic 2026): **MuyuSmart** (muyu, «semilla» en kichwa). Desde el 7 dic 2026 la línea visual es moderna y limpia, a pedido del
+usuario; reemplaza las dos anteriores. Sin copiar marcas, logotipos, textos ni imágenes de terceros. Ver DESIGN.md.
 
 ## Evidence on Hand
 No hay logotipos, fotografías de producto ni testimonios. Las imágenes del repositorio público son de Bahía (Brasil) y no se

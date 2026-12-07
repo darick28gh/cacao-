@@ -26,7 +26,21 @@ AVISO = ("La categoría describe la apariencia interna del grano en la imagen. N
          "ni sirve para aceptar o rechazar lotes. Los puntajes son valores de decisión de la SVM, no probabilidades.")
 AVISO_FONDO = (" El fondo de la foto se quitó automáticamente. El modelo se entrenó con imágenes de tinte verdoso: con fotos de color natural el "
                "resultado puede ser poco fiable.")
+GUARDA_COLOR = os.environ.get("CACAO_GUARDA_COLOR", "1") != "0"
+MSG_COLOR = ("El color de este grano es natural y el modelo se entrenó con imágenes de tinte verdoso, así que no puede dar una categoría confiable "
+             "(a* medio {a:+.1f}; rango de entrenamiento {lo:.0f} a {hi:.0f}). Fotografíe el corte con la caja de fondo verde (Anexo 3) o pida la lectura de un experto.")
 AVISO_CONTEO = (AVISO + " El modelo se entrenó con un grano por imagen: su desempeño con varios granos por imagen aún no se ha medido.")
+
+
+def a_medio(rgb: np.ndarray, m: np.ndarray) -> float:
+    """Canal a* medio (CIELAB) del grano: negativo = verdoso (como el entrenamiento), positivo = rojizo/púrpura (color natural)."""
+    from skimage.color import rgb2lab
+    return float(rgb2lab(rgb[m][None].astype(np.float64) / 255.0)[0, :, 1].mean())
+
+
+def _exigir_dominio(valores: list[float]) -> None:
+    if GUARDA_COLOR and valores and float(np.median(valores)) > CE.A_MAX_DOMINIO:
+        raise ErrorEntrada(422, "color_fuera_de_dominio", MSG_COLOR.format(a=float(np.median(valores)), lo=-16.4, hi=-10.3))
 
 
 class ErrorEntrada(Exception):
@@ -86,6 +100,7 @@ class Servicio:
             rgb, m = F.preparar_grano(im)
         except F.GranoNoEncontrado as e:
             raise ErrorEntrada(422, "grano_no_encontrado", str(e))
+        _exigir_dominio([a_medio(rgb, m)])
         x = self._extraer(rgb, m)[None, :]
         puntajes = self.modelo.decision_function(x)[0]
         ms = (time.perf_counter() - t0) * 1000
@@ -122,7 +137,7 @@ class Servicio:
         if len(granos) > MAX_GRANOS:
             raise ErrorEntrada(422, "demasiados_granos", f"La imagen tiene más de {MAX_GRANOS} granos.")
 
-        vectores, evaluados, no_evaluados = [], [], 0
+        vectores, evaluados, no_evaluados, a_granos = [], [], 0, []
         for g in granos:
             x, y, ancho, alto = g.caja
             solo_grano = np.where(g.mascara[..., None], rgb[y:y + alto, x:x + ancho], 0).astype(np.uint8)
@@ -133,9 +148,11 @@ class Servicio:
                 continue
             vectores.append(self._extraer(r, m))
             evaluados.append(g)
+            a_granos.append(a_medio(r, m))
         if not vectores:
             raise ErrorEntrada(422, "grano_no_encontrado", "Ninguna región de la imagen se pudo evaluar como grano.")
 
+        _exigir_dominio(a_granos)
         puntajes = self.modelo.decision_function(np.stack(vectores))
         ms = (time.perf_counter() - t0) * 1000
         detectados, cuenta = [], {c: 0 for c in CE.CLASES}

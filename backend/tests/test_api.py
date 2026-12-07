@@ -197,3 +197,38 @@ def test_contar_rechaza_demasiados_granos(cliente, monkeypatch):
     col = [(m["archivo"], 280 + 560 * (i % 4), 310 + 620 * (i // 4)) for i, m in enumerate(ESPERADO)]
     r = cliente.post("/contar", files={"archivo": ("g.png", png(lienzo(col, 2240, 1240)), "image/png")})
     assert r.status_code == 422 and r.json()["error"] == "demasiados_granos"
+
+
+# ---------------------------------------------------------------- guarda de color (fotos de color natural)
+
+def a_color_natural(nombre):
+    """El mismo grano de muestra, pero con un color natural (rojizo/púrpura) en lugar del tinte verdoso de entrenamiento."""
+    g = grano_a_alto(nombre, 500).astype(np.float32)
+    nat = np.clip(g * np.array([2.4, 0.9, 1.6], np.float32), 0, 255).astype(np.uint8)
+    return np.where(g.max(axis=2, keepdims=True) > 12, np.maximum(nat, 14), 0).astype(np.uint8)
+
+
+def test_las_muestras_verdosas_pasan_la_guarda_de_color(cliente):
+    for m in ESPERADO:
+        assert cliente.post("/predecir", files={"archivo": ("g.jpg", bytes_de(m["archivo"]), "image/jpeg")}).status_code == 200
+
+
+def test_un_grano_de_color_natural_no_recibe_categoria(cliente):
+    r = cliente.post("/predecir", files={"archivo": ("g.png", png(a_color_natural(ESPERADO[0]["archivo"])), "image/png")})
+    assert r.status_code == 422 and r.json()["error"] == "color_fuera_de_dominio"
+    assert "no puede dar una categoría" in r.json()["detalle"]
+
+
+def test_contar_granos_de_color_natural_no_da_categorias(cliente):
+    c = np.zeros((700, 1500, 3), np.uint8)
+    for i, m in enumerate(ESPERADO[:3]):
+        g = a_color_natural(m["archivo"])
+        c[100:100 + g.shape[0], 100 + i * 450:100 + i * 450 + g.shape[1]] = np.maximum(c[100:100 + g.shape[0], 100 + i * 450:100 + i * 450 + g.shape[1]], g)
+    r = cliente.post("/contar", files={"archivo": ("g.png", png(c), "image/png")})
+    assert r.status_code == 422 and r.json()["error"] == "color_fuera_de_dominio"
+
+
+def test_la_guarda_de_color_se_puede_desactivar(cliente, monkeypatch):
+    monkeypatch.setattr(servicio, "GUARDA_COLOR", False)
+    r = cliente.post("/predecir", files={"archivo": ("g.png", png(a_color_natural(ESPERADO[0]["archivo"])), "image/png")})
+    assert r.status_code == 200

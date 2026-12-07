@@ -22,3 +22,9 @@ RANGOS = {  # rangos fijos de los histogramas
 GLCM_NIVELES = 32
 GLCM_DISTANCIAS = [1, 2, 4]
 GLCM_ANGULOS_GRADOS = [0, 45, 90, 135]
+
+# --- Guarda de dominio de color (no forma parte del modelo congelado) ---
+# Las 797 imágenes de desarrollo (Antunes, 2019) tienen el grano verdoso: el a* medio de cada grano va de -16,4 a -10,3
+# (percentiles 5-95). Una foto de color natural da a* positivo (p. ej. +17) y el modelo no la conoce: la manda a una sola
+# clase. Si el a* medio del grano supera este valor, no se da categoría. Se puede desactivar con CACAO_GUARDA_COLOR=0.
+A_MAX_DOMINIO = -5.0

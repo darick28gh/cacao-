@@ -1,9 +1,12 @@
-# Prototipo: categorías visuales de fermentación del cacao (prueba de corte)
+# MuyuSmart: peso y tamaño del grano seco de cacao, con clasificación complementaria del corte
 
-Prototipo de la tesis «Representaciones visuales de imágenes de prueba de corte para la clasificación automatizada de categorías
-visuales de fermentación del cacao» (FISI, UNSM, Tarapoto, 2026). Clasifica la imagen de un grano cortado en cuatro categorías
-visuales (marrón, parcialmente púrpura, púrpura, pizarroso) y cuenta cuántos granos hay de cada una. Describe apariencia; **no mide
-fermentación bioquímica ni calidad sensorial, ni sirve para aceptar o rechazar lotes.**
+Prototipo web del Grupo 4 de Tecnologías Emergentes (FISI, UNSM, Tarapoto, 2026-II).
+
+- **Función principal:** con una foto de granos secos sobre una hoja bond A4 estima el largo, el ancho, el peso por grano y los granos por 100 g, y arma un informe por lote.
+- **Función complementaria:** clasifica la imagen de un grano cortado en cuatro categorías visuales (marrón, parcialmente púrpura, púrpura, pizarroso) y cuenta cuántos hay de cada una.
+
+Es un prototipo experimental: **no mide fermentación bioquímica ni calidad sensorial, ni sirve por sí solo para aceptar o rechazar lotes.**
+Con fotos de color natural el corte no entrega categoría, porque el modelo se entrenó con imágenes de tinte verdoso.
 
 ## Resultado en la prueba pública (119 imágenes del repositorio de Bahía)
 | Modelo | Macro-F1 | IC 95 % |
@@ -51,10 +54,9 @@ python -m venv .venv
 .venv\Scripts\python.exe -m uvicorn app.main:app --port 8800     # http://localhost:8800/docs
 
 cd front
-python -m http.server 5800 --bind 127.0.0.1                      # http://localhost:5800
+python servidor.py 5800                                          # http://localhost:5800
 ```
-El backend acepta solo imágenes JPEG/PNG de granos sobre fondo negro; las fotos con fondo requieren la segmentación del Anexo 5 de la
-tesis, **aún no implementada**. Las pruebas del backend (`pytest tests -q`) usan 8 imágenes de validación pública que no se incluyen en
+El corte acepta imágenes JPEG/PNG; si el fondo es liso, el sistema lo quita solo. Las pruebas del backend (`pytest tests -q`) usan 8 imágenes de validación pública que no se incluyen en
 este repositorio (licencia por confirmar), por lo que fallan hasta que se coloquen en `backend/tests/muestras/` (ver `esperado.json`).
 
 ## Límites
@@ -68,7 +70,9 @@ este repositorio (licencia por confirmar), por lo que fallan hasta que se coloqu
    estimado, «granos por 100 g» y reparto pequeño / mediano / grande. La hoja hace de regla (se corrige la perspectiva); no hace falta balanza.
    El peso sale de supuestos (espesor 59 % del ancho, densidad 1,0 g/cm³; contrastados con 11 promedios publicados, error típico ~18 % (RMSE de la validación dejando uno fuera; MAPE 14,9 %)) **no validados con granos propios**; con una pesada de referencia queda calibrado.
    Fotos para probar en `fotos_prueba/` (granos reales sobre hoja A4 con escala supuesta, ver su LEEME).
-2. **Corte** (`front/index.html`): el modelo CT clasifica las mitades cortadas por su nivel de fermentación (lectura visual: marrón, parcialmente púrpura, púrpura, pizarroso).La estimación de fermentación sin cortar con cubos hiperespectrales se probó y **no superó al azar** con lotes nuevos; se retiró del sistema. El código y
+2. **Corte** (`front/index.html`): el modelo CT clasifica las mitades cortadas por su nivel de fermentación (lectura visual: marrón, parcialmente púrpura, púrpura, pizarroso).
+
+La estimación de fermentación sin cortar con cubos hiperespectrales se probó y **no superó al azar** con lotes nuevos; se retiró del sistema. El código y
 los resultados están en `fermentacion-no-destructiva/` (carpeta `integracion_retirada/`).
 
 
