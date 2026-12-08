@@ -278,6 +278,15 @@ function noMedidos(ign) {
   return n;
 }
 
+function descartados(ign) {          // monedas, tarjetas y otras piezas redondas o cuadradas que no se contaron
+  const n = ign.no_es_grano || 0;
+  if (!n) return null;
+  const p = nodo("p", "resumen-sc");
+  p.append(nodo("span", "", n === 1 ? "1 objeto descartado: no tiene forma de grano" : `${n} objetos descartados: no tienen forma de grano`), " ",
+    ayuda("Lo redondo (como una moneda) o cuadrado no se cuenta ni entra en los promedios.", "Qué se descarta"));
+  return p;
+}
+
 const NOMBRE_HOJA = { a5: "A5 (14,8 × 21 cm)", a4: "A4 (21 × 29,7 cm)", a3: "A3 (29,7 × 42 cm)", carta: "Carta (21,6 × 27,9 cm)" };
 function avisoHoja(esc, L) {   // el largo medio no es de cacao: casi seguro la hoja no es del tamaño elegido
   const caja = nodo("div", "aviso-hoja"); caja.setAttribute("role", "alert");
@@ -340,6 +349,8 @@ function pintar(r) {
   if (nm) med.append(nodo("span", "sep", `${nm} no medidos`), " ", ayuda("Objetos que tocan el borde, fragmentos muy pequeños o granos pegados entre sí. Sepárelos y vuelva a medir.", "Por qué no se midieron"));
 
   raiz.append(et, h, sub, et2, lista, med);
+  const aviso = descartados(r.ignorados);
+  if (aviso) raiz.append(aviso);
 
   if (window.Lotes) Lotes.botonAgregar(raiz, "tamano", () => resumenTamano(r));
   const cta = nodo("a", "pildora cta", "Continuar con la prueba de corte"); cta.href = "index.html";
@@ -378,6 +389,8 @@ function pintarRelativo(r) {
   const lista = nodo("ul", "puntajes"); lista.style.marginTop = "10px";
   for (const c of L.por_clase) lista.append(barra(c.clase, c.etiqueta, c.cantidad, c.porcentaje, (g) => g.clase === c.clase));
   raiz.append(ins, et, h, sub, lista);
+  const aviso = descartados(r.ignorados);
+  if (aviso) raiz.append(aviso);
 
   const nm = noMedidos(r.ignorados);
   if (nm) {

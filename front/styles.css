@@ -73,7 +73,7 @@ h1 { margin: 0; font: 650 clamp(1.6rem, 3.2vw, 2.1rem)/1.2 var(--display); lette
 }
 .col-imagen { display: grid; gap: 14px; justify-items: center; }
 .zona {
-  position: relative; width: 100%; aspect-ratio: 16 / 8; min-height: 280px; max-height: 420px; background: var(--tile); color: var(--tinta);
+  position: relative; width: 100%; min-width: 0; aspect-ratio: 16 / 8; min-height: 280px; max-height: 420px; background: var(--tile); color: var(--tinta);
   border-radius: 12px; display: grid; place-items: center; text-align: center; outline: 2px solid transparent; outline-offset: -2px; transition: outline-color .2s, background-color .2s;
 }
 .escenario[data-fase="inicio"] .zona { background: var(--sup-2); border: 1.5px dashed var(--linea-2); }

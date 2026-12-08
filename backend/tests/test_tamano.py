@@ -203,3 +203,29 @@ def test_sugiere_otra_hoja_si_el_largo_no_es_de_cacao():
     mal = T.medir(im, hoja="a3")                                                         # se elige A3: los granos salen de ~32 mm
     assert mal["escala"]["plausible"] is False and mal["escala"]["sugerencia_hoja"]["hoja"] == "a4"
     assert 21 < mal["escala"]["sugerencia_hoja"]["largo_medio_mm"] < 25
+
+
+@pytest.mark.parametrize("forma", ["moneda", "cuadrado", "tarjeta"])
+def test_lo_redondo_o_cuadrado_no_cuenta_como_grano(forma):
+    """Una moneda de 1 sol, un cuadrado o un rectángulo en medio de la hoja se descartan y no cambian el peso de los granos."""
+    im, verdad = escena(n=8, plana=True)
+    a = np.asarray(im).copy()
+    a[20 * PXMM:190 * PXMM, 110 * PXMM:190 * PXMM] = (246, 246, 244)            # se despeja el centro de la hoja
+    base = Image.fromarray(a)
+    con = base.copy()
+    d = ImageDraw.Draw(con)
+    cx, cy = 150 * PXMM, 105 * PXMM
+    if forma == "moneda":
+        d.ellipse((cx - 12.75 * PXMM, cy - 12.75 * PXMM, cx + 12.75 * PXMM, cy + 12.75 * PXMM), fill=(150, 120, 55))
+    else:
+        mx, my = (9, 9) if forma == "cuadrado" else (14, 8)
+        d.rectangle((cx - mx * PXMM, cy - my * PXMM, cx + mx * PXMM, cy + my * PXMM), fill=(130, 80, 50))
+
+    def en_mesa(hoja):
+        mesa = Image.new("RGB", (hoja.width + 200, hoja.height + 200), (90, 60, 45))
+        mesa.paste(hoja, (100, 100))
+        return mesa
+
+    sin, r = T.medir(en_mesa(base)), T.medir(en_mesa(con))
+    assert r["ignorados"]["no_es_grano"] == 1 and sin["ignorados"]["no_es_grano"] == 0
+    assert r["lote"]["n"] == sin["lote"]["n"] and r["lote"]["peso_medio_g"] == pytest.approx(sin["lote"]["peso_medio_g"], abs=0.01)

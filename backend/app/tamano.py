@@ -57,6 +57,11 @@ RAZON_ESPESOR = 0.59               # espesor / ancho (promedio de la literatura)
 DENSIDAD_EF = 1.0                  # g/cm³ efectivos del elipsoide (promedio de la literatura)
 CORTE_PEQUENO_G, CORTE_GRANDE_G = 1.0, 1.3   # por defecto; ajustables según la norma o el comprador
 MAX_GRANOS = 400
+# Objetos que no tienen forma de grano. Medido en 190 granos de las fotos del proyecto: el más redondo tiene alargamiento 1,18
+# (y ninguno de 230 mm² o más baja de 1,29) y ninguno llena más del 84 % de su rectángulo. Una elipse llena el 79 %, un cuadrado el 100 %.
+ALARGAMIENTO_REDONDO = 1.15        # largo / ancho por debajo del cual un objeto grande es redondo (moneda, botón, tapa)
+AREA_REDONDO_MM2 = 230.0           # unos 17 mm de diámetro: la moneda peruana más chica en uso mide 20,5 mm
+LLENADO_CUADRADO = 0.90            # parte de su rectángulo mínimo que ocupa: por encima es un cuadrado o rectángulo
 CLASES = ("pequeno", "mediano", "grande")
 ETIQUETAS = {"pequeno": "Pequeño", "mediano": "Mediano", "grande": "Grande"}
 COLORES = {"pequeno": (255, 159, 10), "mediano": (52, 199, 89), "grande": (10, 132, 255)}
@@ -120,6 +125,22 @@ def _rectificar(rgb: np.ndarray, esq: np.ndarray, hoja_mm: tuple[float, float] =
     t = ProjectiveTransform()
     t.estimate(destino, esq)
     return np.clip(warp(rgb, t, output_shape=(h, w), order=1, mode="edge"), 0, 1)
+
+
+def _llenado_rectangulo(r) -> float:
+    """Área del objeto entre la del rectángulo más ajustado que lo contiene (se prueban giros de 0 a 87°)."""
+    ys, xs = np.nonzero(r.image)
+    pts = np.stack([xs, ys], axis=1).astype(float)
+    menor = math.inf
+    for a in np.radians(np.arange(0, 90, 3)):
+        c, s = math.cos(a), math.sin(a)
+        u, v = pts @ (c, s), pts @ (-s, c)
+        menor = min(menor, (u.max() - u.min() + 1) * (v.max() - v.min() + 1))
+    return r.area / menor
+
+
+def _es_redondo(r) -> bool:
+    return r.major_axis_length < ALARGAMIENTO_REDONDO * r.minor_axis_length
 
 
 def _separar(mascara: np.ndarray) -> np.ndarray:
@@ -251,7 +272,7 @@ def medir(imagen: Image.Image, peso_muestra_g: float | None = None,
     masc = ndi.binary_dilation(masc) & interior       # el umbral de croma recorta ~1 px (0,25 mm) del borde: se devuelve
     lab = _envolvente_convexa(_unir_fragmentos(_separar(masc)), AREA_MAX_MM2 * ESC ** 2)
 
-    granos, ignorados = [], {"muy_pequeno": 0, "muy_grande": 0, "en_borde": 0}
+    granos, ignorados = [], {"muy_pequeno": 0, "muy_grande": 0, "en_borde": 0, "no_es_grano": 0}
     for r in regionprops(lab):
         area = r.area / ESC ** 2
         y0, x0, y1, x1 = r.bbox
@@ -261,6 +282,8 @@ def medir(imagen: Image.Image, peso_muestra_g: float | None = None,
             ignorados["muy_pequeno"] += 1
         elif area > AREA_MAX_MM2:
             ignorados["muy_grande"] += 1
+        elif (area >= AREA_REDONDO_MM2 and _es_redondo(r)) or _llenado_rectangulo(r) >= LLENADO_CUADRADO:
+            ignorados["no_es_grano"] += 1
         else:
             largo, ancho = r.major_axis_length / ESC, r.minor_axis_length / ESC
             granos.append({"_etiqueta": r.label, "_centro": (r.centroid[1], r.centroid[0]), "largo_mm": largo, "ancho_mm": ancho,
@@ -407,13 +430,15 @@ def _granos_libres(rgb: np.ndarray):
     areas = np.array([r.area for r in props])
     compactos = areas[np.array([r.solidity for r in props]) >= 0.92]
     ref = float(np.median(compactos)) if len(compactos) >= 3 else float(np.median(areas))
-    granos, ign = [], {"agrupados": 0, "fragmentos": 0, "en_borde": 0}
+    granos, ign = [], {"agrupados": 0, "fragmentos": 0, "en_borde": 0, "no_es_grano": 0}
     for r in props:
         y0, x0, y1, x1 = r.bbox
         if y0 <= 2 or x0 <= 2 or y1 >= alto - 2 or x1 >= ancho - 2:
             ign["en_borde"] += 1
         elif r.area < 0.35 * ref:
             ign["fragmentos"] += 1
+        elif (r.area > 1.2 * ref and _es_redondo(r)) or _llenado_rectangulo(r) >= LLENADO_CUADRADO:   # sin escala: redondo y mayor que un grano
+            ign["no_es_grano"] += 1
         elif r.area > 2.2 * ref or r.solidity < 0.82:
             ign["agrupados"] += 1
         else:
